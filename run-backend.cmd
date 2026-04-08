@@ -1,6 +1,6 @@
 @echo off
 setlocal
-cd /d "%~dp0server"
+cd /d "%~dp0backend"
 
 set "NODEJS_DIR=%ProgramFiles%\nodejs"
 if not exist "%NODEJS_DIR%\node.exe" set "NODEJS_DIR=%ProgramFiles(x86)%\nodejs"

@@ -1,6 +1,6 @@
 @echo off
 setlocal
-cd /d "%~dp0server"
+cd /d "%~dp0backend"
 
 if not exist ".env" (
   copy /y ".env.example" ".env" >nul
