@@ -86,7 +86,7 @@ export async function syncRegistrationToGoogleForm(registration) {
       attempted: false,
       success: false,
       error:
-        "Mapping field Google Form belum diisi. Isi minimal satu entry.* di server/.env."
+        "Mapping field Google Form belum diisi. Isi minimal satu entry.* di backend/.env."
     };
   }
 

@@ -10,7 +10,7 @@ export function loginAdmin(req, res) {
     return res.status(503).json({
       success: false,
       message:
-        "Konfigurasi admin belum lengkap di server/.env. Hubungi pengelola sistem."
+        "Konfigurasi admin belum lengkap di backend/.env. Hubungi pengelola sistem."
     });
   }
 
@@ -39,7 +39,7 @@ export function loginAdmin(req, res) {
     return res.status(503).json({
       success: false,
       message:
-        "Konfigurasi admin belum lengkap di server/.env. Hubungi pengelola sistem."
+        "Konfigurasi admin belum lengkap di backend/.env. Hubungi pengelola sistem."
     });
   }
 

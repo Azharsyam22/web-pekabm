@@ -166,7 +166,7 @@ export async function createRegistration(req, res) {
       return res.status(502).json({
         success: false,
         message:
-          "Gagal mengirim data ke Google Form. Cek konfigurasi Google Form di server/.env.",
+          "Gagal mengirim data ke Google Form. Cek konfigurasi Google Form di backend/.env.",
         error: googleFormSyncResult.error
       });
     }

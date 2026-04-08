@@ -18,7 +18,7 @@ yarn-error.log*
 pnpm-debug.log*
 
 # Temporary test artifacts
-server/tmp-*
+backend/tmp-*
 tmp-*
 
 # OS/editor noise

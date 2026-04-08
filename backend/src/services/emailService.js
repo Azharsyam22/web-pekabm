@@ -87,7 +87,7 @@ function createSmtpTransporter() {
 
   if (!user || !pass) {
     throw new Error(
-      "Konfigurasi SMTP belum lengkap. Isi MAIL_USER dan MAIL_PASS di server/.env."
+      "Konfigurasi SMTP belum lengkap. Isi MAIL_USER dan MAIL_PASS di backend/.env."
     );
   }
 
@@ -115,7 +115,7 @@ function getResendApiKey() {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     throw new Error(
-      "Konfigurasi Resend belum lengkap. Isi RESEND_API_KEY di server/.env."
+      "Konfigurasi Resend belum lengkap. Isi RESEND_API_KEY di backend/.env."
     );
   }
   return apiKey;

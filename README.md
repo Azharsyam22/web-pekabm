@@ -14,7 +14,7 @@ Website full-stack untuk landing page, pendaftaran online, dan integrasi WhatsAp
 .
 |-- frontend
 |   |-- src
-`-- server
+`-- backend
     |-- sql
     `-- src
 ```
@@ -24,18 +24,18 @@ Website full-stack untuk landing page, pendaftaran online, dan integrasi WhatsAp
 1. Jalankan Apache + MySQL dari XAMPP.
 2. Buka `phpMyAdmin`.
 3. Buat database baru: `db_pkbm`.
-4. Import file: `server/sql/schema.sql`.
+4. Import file: `backend/sql/schema.sql`.
 
 Jika sebelumnya database sudah pernah dipakai (tabel `registrations` lama), jalankan juga:
 
-5. Import file: `server/sql/migration_20260406_update_registrations.sql`.
+5. Import file: `backend/sql/migration_20260406_update_registrations.sql`.
 
 ## 2) Setup Backend (Windows PowerShell)
 
 Gunakan path dengan tanda kutip karena folder mengandung spasi.
 
 ```powershell
-Set-Location "d:\ngodingan\smt 4\uas sisfor\server"
+Set-Location "d:\ngodingan\smt 4\uas sisfor\backend"
 Copy-Item ".env.example" ".env" -Force
 npm.cmd install
 npm.cmd run dev
@@ -47,7 +47,7 @@ Server default berjalan di: `http://localhost:5000`
 
 ### Konfigurasi Admin Panel
 
-Edit file `server/.env`:
+Edit file `backend/.env`:
 
 - `ADMIN_USERNAME` (wajib diisi)
 - `ADMIN_PASSWORD` (wajib diisi)
@@ -56,7 +56,7 @@ Edit file `server/.env`:
 
 ### Hardening API (Disarankan Saat Hosting)
 
-Edit `server/.env`:
+Edit `backend/.env`:
 
 - `NODE_ENV=production`
 
@@ -66,7 +66,7 @@ Secara default, form pendaftaran langsung disimpan ke database (`registrations`)
 
 #### Opsi Tambahan (Opsional): Sinkron ke Google Form
 
-Isi variabel berikut di `server/.env`:
+Isi variabel berikut di `backend/.env`:
 
 - `GOOGLE_FORM_ENABLED=true`
 - `GOOGLE_FORM_FAIL_ON_ERROR=false` (true jika ingin submit dianggap gagal saat Google Form gagal)
@@ -106,7 +106,7 @@ Opsional frontend env:
 ### Akses Admin Panel
 
 - URL admin: `http://localhost:5173/admin`
-- Login memakai `ADMIN_USERNAME` dan `ADMIN_PASSWORD` dari `server/.env`.
+- Login memakai `ADMIN_USERNAME` dan `ADMIN_PASSWORD` dari `backend/.env`.
 - Setelah login, admin bisa:
   - melihat daftar pendaftar,
   - ubah status pendaftar (ACC / Pending),

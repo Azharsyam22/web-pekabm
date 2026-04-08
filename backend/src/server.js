@@ -69,7 +69,7 @@ app.use((error, _req, res, _next) => {
 async function start() {
   if (!isAdminAuthConfigured()) {
     console.warn(
-      "Konfigurasi admin belum lengkap. Isi ADMIN_USERNAME, ADMIN_PASSWORD, dan ADMIN_TOKEN_SECRET di server/.env."
+      "Konfigurasi admin belum lengkap. Isi ADMIN_USERNAME, ADMIN_PASSWORD, dan ADMIN_TOKEN_SECRET di backend/.env."
     );
   }
 
