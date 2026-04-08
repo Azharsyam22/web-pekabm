@@ -1,0 +1,148 @@
+# PKBM Ristek Nusantara Jaya - Cabang Pekayon
+
+Website full-stack untuk landing page, pendaftaran online, dan integrasi WhatsApp.
+
+## Stack
+
+- Frontend: React + Tailwind CSS (Vite)
+- Backend: Node.js + Express
+- Database: MySQL (XAMPP)
+
+## Struktur Folder
+
+```text
+.
+|-- frontend
+|   |-- src
+`-- server
+    |-- sql
+    `-- src
+```
+
+## 1) Setup Database (XAMPP MySQL)
+
+1. Jalankan Apache + MySQL dari XAMPP.
+2. Buka `phpMyAdmin`.
+3. Buat database baru: `db_pkbm`.
+4. Import file: `server/sql/schema.sql`.
+
+Jika sebelumnya database sudah pernah dipakai (tabel `registrations` lama), jalankan juga:
+
+5. Import file: `server/sql/migration_20260406_update_registrations.sql`.
+
+## 2) Setup Backend (Windows PowerShell)
+
+Gunakan path dengan tanda kutip karena folder mengandung spasi.
+
+```powershell
+Set-Location "d:\ngodingan\smt 4\uas sisfor\server"
+Copy-Item ".env.example" ".env" -Force
+npm.cmd install
+npm.cmd run dev
+```
+
+Jika `npm.cmd` belum terbaca, restart PowerShell setelah install Node.js.
+Sesuaikan `.env` jika username/password MySQL berbeda.
+Server default berjalan di: `http://localhost:5000`
+
+### Konfigurasi Admin Panel
+
+Edit file `server/.env`:
+
+- `ADMIN_USERNAME` (wajib diisi)
+- `ADMIN_PASSWORD` (wajib diisi)
+- `ADMIN_TOKEN_SECRET` (wajib diisi, gunakan string random panjang)
+- `ADMIN_TOKEN_EXPIRES_SECONDS` (default 28800 detik / 8 jam)
+
+### Hardening API (Disarankan Saat Hosting)
+
+Edit `server/.env`:
+
+- `NODE_ENV=production`
+
+### Konfigurasi Tujuan Data Pendaftaran
+
+Secara default, form pendaftaran langsung disimpan ke database (`registrations`) dan dilihat dari Admin Panel.
+
+#### Opsi Tambahan (Opsional): Sinkron ke Google Form
+
+Isi variabel berikut di `server/.env`:
+
+- `GOOGLE_FORM_ENABLED=true`
+- `GOOGLE_FORM_FAIL_ON_ERROR=false` (true jika ingin submit dianggap gagal saat Google Form gagal)
+- `GOOGLE_FORM_ACTION_URL=https://docs.google.com/forms/d/e/<FORM_ID>/formResponse`
+- `GOOGLE_FORM_ENTRY_FULL_NAME=entry.xxxxx`
+- `GOOGLE_FORM_ENTRY_EMAIL=entry.xxxxx`
+- `GOOGLE_FORM_ENTRY_PHONE=entry.xxxxx`
+- `GOOGLE_FORM_ENTRY_PROGRAM=entry.xxxxx`
+- `GOOGLE_FORM_ENTRY_LAST_EDUCATION=entry.xxxxx` (opsional)
+- `GOOGLE_FORM_ENTRY_BIRTH_DATE=entry.xxxxx` (opsional)
+- `GOOGLE_FORM_ENTRY_ADDRESS=entry.xxxxx` (opsional)
+- `GOOGLE_FORM_ENTRY_SUPPORTING_DATA=entry.xxxxx` (opsional)
+- `GOOGLE_FORM_ENTRY_ACCOUNT_EMAIL=entry.xxxxx` (opsional)
+
+Catatan:
+
+- Tetap bisa simpan ke database lokal seperti biasa.
+- Untuk mendapatkan `entry.xxxxx`, buka Google Form, Inspect field input, lalu ambil atribut `name="entry.xxxxx"`.
+
+## 3) Setup Frontend (Windows PowerShell)
+
+Jalankan di terminal baru:
+
+```powershell
+Set-Location "d:\ngodingan\smt 4\uas sisfor\frontend"
+Copy-Item ".env.example" ".env" -Force
+npm.cmd install
+npm.cmd run dev
+```
+
+Frontend default berjalan di: `http://localhost:5173`
+
+Opsional frontend env:
+
+- `VITE_WHATSAPP_NUMBER=62812...`
+
+### Akses Admin Panel
+
+- URL admin: `http://localhost:5173/admin`
+- Login memakai `ADMIN_USERNAME` dan `ADMIN_PASSWORD` dari `server/.env`.
+- Setelah login, admin bisa:
+  - melihat daftar pendaftar,
+  - ubah status pendaftar (ACC / Pending),
+  - hapus data pendaftar,
+  - mencari data,
+  - refresh data,
+  - export CSV.
+
+## Opsi Cepat (Tanpa Ngetik Ulang)
+
+Di root project tersedia skrip:
+
+- `setup-backend.cmd`
+- `run-backend.cmd`
+- `setup-frontend.cmd`
+- `run-frontend.cmd`
+- `cleanup-temp.cmd` (bersihkan file tmp/log hasil pengujian)
+
+## Endpoint Backend (Server)
+
+- `GET /api/health` - cek status API
+- `POST /api/registrations` - simpan pendaftaran
+- `GET /api/registrations` - daftar data pendaftaran (admin-only, butuh token Bearer)
+- `PATCH /api/registrations/:id/status` - ubah status pendaftaran (admin-only)
+- `DELETE /api/registrations/:id` - hapus pendaftaran (admin-only)
+- `POST /api/admin/login` - login admin
+- `GET /api/admin/me` - validasi sesi admin (admin-only)
+
+## Catatan
+
+- Tombol WhatsApp sticky selalu tampil.
+- Form pendaftaran:
+  - Menggunakan nama, email, nomor telp, paket, pendidikan terakhir, tanggal lahir, alamat, dan data pendukung (opsional).
+  - Simpan ke database melalui API.
+  - Status awal pendaftaran: `pending`.
+  - Setiap pendaftaran mendapat nomor tiket otomatis (format `PKBM-YYYYMMDD-XXXX`).
+  - Admin melihat data dari Admin Panel (`/admin`).
+  - Tombol WhatsApp digunakan untuk konsultasi program (opsional).
+  - Email yang sama boleh mendaftar berulang (setiap submit tetap tercatat).
