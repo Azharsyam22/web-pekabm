@@ -1,6 +1,6 @@
 # PKBM Ristek Nusantara Jaya - Cabang Pekayon
 
-Website full-stack untuk landing page, pendaftaran online, dan integrasi WhatsApp.
+Website full-stack untuk landing page, pendaftaran online, integrasi WhatsApp, dan sinkron realtime ke Google Spreadsheet.
 
 ## Stack
 
@@ -113,7 +113,36 @@ Opsional frontend env:
   - hapus data pendaftar,
   - mencari data,
   - refresh data,
-  - export CSV.
+  - sinkron realtime ke Google Spreadsheet,
+  - buka spreadsheet langsung dari Admin Panel.
+
+### Sinkron Realtime ke Google Spreadsheet (Tanpa Download CSV)
+
+Form pendaftaran tetap tersimpan ke database `registrations`, lalu data disinkronkan realtime ke spreadsheet agar admin bisa melihat tabel live.
+
+1. Buat Google Spreadsheet baru.
+2. Buka `Extensions > Apps Script`.
+3. Salin isi file [backend/docs/google-sheet-apps-script.gs](backend/docs/google-sheet-apps-script.gs) ke Apps Script.
+4. Klik `Deploy > New deployment > Web app`.
+5. Set akses ke `Anyone` (atau sesuai kebijakan Anda), lalu `Deploy`.
+6. Copy URL Web App ke `GOOGLE_SHEET_WEBHOOK_URL` di `backend/.env`.
+7. Isi `GOOGLE_SHEET_SYNC_ENABLED=true`.
+8. Opsional: isi `GOOGLE_SHEET_SECRET` (samakan dengan `SHARED_SECRET` di script).
+9. Isi `GOOGLE_SHEET_PUBLIC_URL` dengan URL spreadsheet agar tombol `Buka Spreadsheet` aktif di admin panel.
+
+Variabel `.env` terkait spreadsheet:
+
+- `GOOGLE_SHEET_SYNC_ENABLED=true|false`
+- `GOOGLE_SHEET_WEBHOOK_URL=https://script.google.com/macros/s/.../exec`
+- `GOOGLE_SHEET_SECRET=...` (opsional)
+- `GOOGLE_SHEET_PUBLIC_URL=https://docs.google.com/spreadsheets/d/.../edit`
+
+Perilaku realtime:
+
+- Otomatis sync saat pendaftaran baru dibuat.
+- Otomatis sync saat status diubah (ACC/Pending).
+- Otomatis sync saat data dihapus.
+- Sinkron berjalan otomatis tanpa tombol sync di Admin Panel.
 
 ## Opsi Cepat (Tanpa Ngetik Ulang)
 
@@ -134,6 +163,8 @@ Di root project tersedia skrip:
 - `DELETE /api/registrations/:id` - hapus pendaftaran (admin-only)
 - `POST /api/admin/login` - login admin
 - `GET /api/admin/me` - validasi sesi admin (admin-only)
+- `GET /api/admin/spreadsheet` - baca status konfigurasi spreadsheet (admin-only)
+- `POST /api/admin/spreadsheet/sync` - paksa sinkron data terbaru ke spreadsheet (admin-only)
 
 ## Catatan
 

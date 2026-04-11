@@ -4,6 +4,12 @@ import {
   issueAdminToken,
   verifyAdminCredentials
 } from "../services/adminAuthService.js";
+import pool from "../config/db.js";
+import {
+  getGoogleSheetSyncConfig,
+  loadRegistrationsForSheet,
+  syncRegistrationsSnapshotToGoogleSheet
+} from "../services/googleSheetService.js";
 
 export function loginAdmin(req, res) {
   if (!isAdminAuthConfigured()) {
@@ -60,4 +66,59 @@ export function getAdminSession(req, res) {
       username: req.admin?.username || getAdminUsername()
     }
   });
+}
+
+export function getSpreadsheetIntegration(_req, res) {
+  const config = getGoogleSheetSyncConfig();
+
+  return res.json({
+    success: true,
+    data: {
+      enabled: config.enabled,
+      enabledByEnv: config.enabledByEnv,
+      webhookConfigured: config.webhookConfigured,
+      publicUrl: config.publicUrl || ""
+    }
+  });
+}
+
+export async function syncSpreadsheetNow(_req, res) {
+  const config = getGoogleSheetSyncConfig();
+
+  if (!config.enabled) {
+    return res.status(400).json({
+      success: false,
+      message:
+        "Sinkron Spreadsheet belum aktif. Isi GOOGLE_SHEET_SYNC_ENABLED=true dan GOOGLE_SHEET_WEBHOOK_URL di backend/.env."
+    });
+  }
+
+  try {
+    const rows = await loadRegistrationsForSheet(pool);
+    const syncResult = await syncRegistrationsSnapshotToGoogleSheet(rows, {
+      trigger: "manual_sync"
+    });
+
+    if (!syncResult.success) {
+      return res.status(502).json({
+        success: false,
+        message: "Sinkron spreadsheet gagal.",
+        error: syncResult.error || null
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: `Sinkron spreadsheet berhasil (${syncResult.rowCount} baris).`,
+      data: {
+        rowCount: syncResult.rowCount
+      }
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Terjadi kesalahan saat sinkron spreadsheet.",
+      error: error?.message || "unknown error"
+    });
+  }
 }

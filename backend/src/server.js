@@ -79,7 +79,7 @@ async function start() {
     console.log("Koneksi database aktif.");
   } catch (error) {
     console.warn(
-      "Database belum tersambung. API tetap berjalan untuk fitur kirim email. Detail:",
+      "Database belum tersambung. API tetap berjalan untuk health check/login admin. Detail:",
       error.message
     );
   }

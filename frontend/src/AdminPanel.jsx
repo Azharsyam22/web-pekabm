@@ -3,6 +3,8 @@
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 const TOKEN_KEY = "pkbm_admin_token";
+const FALLBACK_SHEET_PUBLIC_URL =
+  import.meta.env.VITE_GOOGLE_SHEET_PUBLIC_URL || "";
 
 function CheckIcon() {
   return (
@@ -92,18 +94,13 @@ function RefreshIcon() {
   );
 }
 
-function DownloadIcon() {
+function SheetIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4" aria-hidden="true">
-      <path d="M12 4.5V14.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      <path
-        d="M8.3 11.8L12 15.5L15.7 11.8"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path d="M5 19.5H19" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <rect x="4.5" y="3.5" width="15" height="17" rx="2.2" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M8 8H16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M8 12H16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M8 16H12.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   );
 }
@@ -184,40 +181,6 @@ function toProgramLabel(program) {
   return program || "-";
 }
 
-function toCsv(rows) {
-  const header = [
-    "ID",
-    "No Tiket",
-    "Nama",
-    "Email",
-    "Nomor Telp",
-    "Program",
-    "Status",
-    "Waktu Daftar"
-  ];
-  const lines = [header];
-
-  for (const row of rows) {
-    lines.push([
-      row.id,
-      row.ticketNumber,
-      row.fullName,
-      row.email,
-      row.phone,
-      row.programLabel,
-      row.statusLabel,
-      row.createdAtLabel
-    ]);
-  }
-
-  const escaped = lines.map((line) =>
-    line
-      .map((cell) => `"${String(cell ?? "").replaceAll("\"", "\"\"")}"`)
-      .join(",")
-  );
-  return `${escaped.join("\n")}\n`;
-}
-
 export default function AdminPanel({ onNavigate }) {
   const [authToken, setAuthToken] = useState(() =>
     localStorage.getItem(TOKEN_KEY) || ""
@@ -238,6 +201,12 @@ export default function AdminPanel({ onNavigate }) {
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [registrations, setRegistrations] = useState([]);
+  const [spreadsheetMeta, setSpreadsheetMeta] = useState({
+    enabled: false,
+    enabledByEnv: false,
+    webhookConfigured: false,
+    publicUrl: FALLBACK_SHEET_PUBLIC_URL
+  });
 
   async function verifySession(token) {
     try {
@@ -299,7 +268,38 @@ export default function AdminPanel({ onNavigate }) {
       return;
     }
     loadRegistrations(authToken);
+    loadSpreadsheetIntegration(authToken);
   }, [isAuthenticated, authToken]);
+
+  async function loadSpreadsheetIntegration(token) {
+    try {
+      const response = await fetch(`${API_BASE_URL}/admin/spreadsheet`, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Gagal membaca konfigurasi spreadsheet.");
+      }
+
+      setSpreadsheetMeta({
+        enabled: Boolean(result?.data?.enabled),
+        enabledByEnv: Boolean(result?.data?.enabledByEnv),
+        webhookConfigured: Boolean(result?.data?.webhookConfigured),
+        publicUrl: String(result?.data?.publicUrl || FALLBACK_SHEET_PUBLIC_URL)
+      });
+    } catch (_error) {
+      setSpreadsheetMeta((prev) => ({
+        ...prev,
+        enabled: false,
+        enabledByEnv: false,
+        webhookConfigured: false,
+        publicUrl: prev.publicUrl || FALLBACK_SHEET_PUBLIC_URL
+      }));
+    }
+  }
 
   async function handleLogin(event) {
     event.preventDefault();
@@ -408,29 +408,6 @@ export default function AdminPanel({ onNavigate }) {
     } finally {
       setLoadingActionId("");
     }
-  }
-
-  function handleExportCsv() {
-    const mappedRows = filteredRows.map((row) => ({
-      ...row,
-      ticketNumber: `PKBM-${String(new Date(row.createdAt).getFullYear()).slice(0, 4)}-${String(
-        row.id || ""
-      )}`,
-      programLabel: toProgramLabel(row.program),
-      statusLabel: row.status === "approved" ? "ACC" : "Pending",
-      createdAtLabel: formatDate(row.createdAt)
-    }));
-
-    const csv = toCsv(mappedRows);
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `registrasi-pkbm-${Date.now()}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
   }
 
   const filteredRows = useMemo(() => {
@@ -645,15 +622,32 @@ export default function AdminPanel({ onNavigate }) {
               <RefreshIcon />
               {loadingData ? "Memuat..." : "Refresh"}
             </button>
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-600 to-cyan-600 px-4 py-2.5 font-semibold text-white shadow-md transition hover:from-sky-700 hover:to-cyan-700 sm:w-auto"
-            >
-              <DownloadIcon />
-              Export CSV
-            </button>
+            {spreadsheetMeta.publicUrl ? (
+              <a
+                href={spreadsheetMeta.publicUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-600 to-cyan-600 px-4 py-2.5 font-semibold text-white shadow-md transition hover:from-sky-700 hover:to-cyan-700 sm:w-auto"
+              >
+                <SheetIcon />
+                Buka Spreadsheet
+              </a>
+            ) : null}
           </div>
+
+          {spreadsheetMeta.enabled ? (
+            <p className="mt-3 rounded-xl bg-sky-50 px-3 py-2 text-sm text-sky-700">
+              Sinkron spreadsheet aktif otomatis. Data baru, perubahan status, dan
+              penghapusan di Admin Panel langsung diperbarui ke spreadsheet.
+            </p>
+          ) : null}
+
+          {!spreadsheetMeta.enabled ? (
+            <p className="mt-3 rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-700">
+              Sinkron real-time ke spreadsheet belum aktif. Isi konfigurasi
+              Google Sheet di backend/.env.
+            </p>
+          ) : null}
 
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-sky-100 bg-gradient-to-br from-sky-50 to-cyan-50 p-4 shadow-sm">
