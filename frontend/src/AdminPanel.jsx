@@ -244,6 +244,7 @@ export default function AdminPanel({ onNavigate }) {
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [registrations, setRegistrations] = useState([]);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [spreadsheetMeta, setSpreadsheetMeta] = useState({
     enabled: false,
     enabledByEnv: false,
@@ -429,11 +430,28 @@ export default function AdminPanel({ onNavigate }) {
     }
   }
 
+  function openDeleteConfirmation(item) {
+    if (!item?.id) {
+      return;
+    }
+    setDeleteTarget({
+      id: item.id,
+      fullName: item.fullName || ""
+    });
+  }
+
+  function closeDeleteConfirmation() {
+    if (
+      deleteTarget?.id &&
+      loadingActionId === `${deleteTarget.id}:delete`
+    ) {
+      return;
+    }
+    setDeleteTarget(null);
+  }
+
   async function handleDeleteRegistration(id) {
-    const confirmed = window.confirm(
-      `Yakin ingin menghapus pendaftaran ID ${id}? Tindakan ini tidak bisa dibatalkan.`
-    );
-    if (!confirmed) {
+    if (!id) {
       return;
     }
 
@@ -462,8 +480,26 @@ export default function AdminPanel({ onNavigate }) {
       setErrorMessage(error.message || "Gagal menghapus data.");
     } finally {
       setLoadingActionId("");
+      setDeleteTarget((current) => (current?.id === id ? null : current));
     }
   }
+
+  useEffect(() => {
+    if (!deleteTarget) {
+      return undefined;
+    }
+
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        closeDeleteConfirmation();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [deleteTarget, loadingActionId]);
 
   const filteredRows = useMemo(() => {
     const keyword = search.trim().toLowerCase();
@@ -795,7 +831,7 @@ export default function AdminPanel({ onNavigate }) {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDeleteRegistration(item.id)}
+                        onClick={() => openDeleteConfirmation(item)}
                         disabled={loadingActionId === `${item.id}:delete`}
                         title="Hapus"
                         aria-label={`Hapus pendaftar ${item.fullName}`}
@@ -894,7 +930,7 @@ export default function AdminPanel({ onNavigate }) {
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDeleteRegistration(item.id)}
+                            onClick={() => openDeleteConfirmation(item)}
                             disabled={loadingActionId === `${item.id}:delete`}
                             title="Hapus"
                             aria-label={`Hapus pendaftar ${item.fullName}`}
@@ -916,6 +952,64 @@ export default function AdminPanel({ onNavigate }) {
           </div>
         </div>
       </div>
+      {deleteTarget ? (
+        <div
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-[2px]"
+          onClick={closeDeleteConfirmation}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-dialog-title"
+          >
+            <p
+              id="delete-dialog-title"
+              className="font-heading text-xl font-bold text-slate-900"
+            >
+              Hapus Data Pendaftaran?
+            </p>
+            <p className="mt-3 text-sm text-slate-600">
+              Data ID #{deleteTarget.id}
+              {deleteTarget.fullName ? ` (${deleteTarget.fullName})` : ""} akan
+              dihapus permanen dari Admin Panel dan spreadsheet.
+            </p>
+            <p className="mt-2 text-sm font-semibold text-rose-600">
+              Tindakan ini tidak bisa dibatalkan.
+            </p>
+
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={closeDeleteConfirmation}
+                disabled={loadingActionId === `${deleteTarget.id}:delete`}
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDeleteRegistration(deleteTarget.id)}
+                disabled={loadingActionId === `${deleteTarget.id}:delete`}
+                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {loadingActionId === `${deleteTarget.id}:delete` ? (
+                  <>
+                    <LoadingSpinnerIcon />
+                    Menghapus...
+                  </>
+                ) : (
+                  <>
+                    <TrashIcon />
+                    Hapus Data
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
