@@ -6,6 +6,36 @@ function readEnv(name) {
   return String(process.env[name] || "").trim();
 }
 
+function readPositiveNumberEnv(name, fallbackValue) {
+  const parsed = Number(process.env[name]);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return fallbackValue;
+  }
+  return parsed;
+}
+
+function delay(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const controller = new AbortController();
+  const timerId = setTimeout(() => {
+    controller.abort();
+  }, timeoutMs);
+
+  try {
+    return await fetch(url, {
+      ...options,
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timerId);
+  }
+}
+
 function getJakartaDateStamp(dateInput) {
   const date = dateInput instanceof Date ? dateInput : new Date(dateInput);
   if (Number.isNaN(date.getTime())) {
@@ -120,13 +150,17 @@ export function getGoogleSheetSyncConfig() {
   const enabledByEnv = isTrue(process.env.GOOGLE_SHEET_SYNC_ENABLED, "false");
   const webhookUrl = readEnv("GOOGLE_SHEET_WEBHOOK_URL");
   const publicUrl = readEnv("GOOGLE_SHEET_PUBLIC_URL");
+  const timeoutMs = readPositiveNumberEnv("GOOGLE_SHEET_TIMEOUT_MS", 4000);
+  const retries = readPositiveNumberEnv("GOOGLE_SHEET_RETRIES", 1);
 
   return {
     enabled: enabledByEnv && Boolean(webhookUrl),
     enabledByEnv,
     webhookConfigured: Boolean(webhookUrl),
     webhookUrl,
-    publicUrl
+    publicUrl,
+    timeoutMs,
+    retries: Math.min(3, retries)
   };
 }
 
@@ -178,57 +212,73 @@ export async function syncRegistrationsSnapshotToGoogleSheet(
     rows: sheetRows
   };
 
-  try {
-    const response = await fetch(config.webhookUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(payload)
-    });
+  const maxAttempts = config.retries + 1;
+  let lastError = null;
 
-    const rawBody = await response.text();
-    let parsedBody = null;
-
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
-      parsedBody = rawBody ? JSON.parse(rawBody) : null;
-    } catch (_error) {
-      parsedBody = null;
-    }
-
-    if (!response.ok) {
-      throw new Error(
-        `Google Sheet webhook ${response.status}: ${rawBody || "unknown error"}`
+      const response = await fetchWithTimeout(
+        config.webhookUrl,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        },
+        config.timeoutMs
       );
-    }
 
-    // Apps Script sering mengembalikan HTTP 200 meski logic gagal.
-    // Jadi success wajib dicek dari body JSON.
-    if (!parsedBody || parsedBody.success !== true) {
-      throw new Error(
-        parsedBody?.message ||
-          "Webhook merespons sukses HTTP tetapi proses update spreadsheet gagal."
-      );
-    }
+      const rawBody = await response.text();
+      let parsedBody = null;
 
-    return {
-      enabled: true,
-      attempted: true,
-      success: true,
-      error: null,
-      rowCount:
-        Number.isFinite(Number(parsedBody?.rowCount)) &&
-        Number(parsedBody?.rowCount) >= 0
-          ? Number(parsedBody.rowCount)
-          : sheetRows.length
-    };
-  } catch (error) {
-    return {
-      enabled: true,
-      attempted: true,
-      success: false,
-      error: error?.message || "Gagal sinkron ke Google Spreadsheet.",
-      rowCount: sheetRows.length
-    };
+      try {
+        parsedBody = rawBody ? JSON.parse(rawBody) : null;
+      } catch (_error) {
+        parsedBody = null;
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          `Google Sheet webhook ${response.status}: ${rawBody || "unknown error"}`
+        );
+      }
+
+      if (!parsedBody || parsedBody.success !== true) {
+        throw new Error(
+          parsedBody?.message ||
+            "Webhook merespons sukses HTTP tetapi proses update spreadsheet gagal."
+        );
+      }
+
+      return {
+        enabled: true,
+        attempted: true,
+        success: true,
+        error: null,
+        rowCount:
+          Number.isFinite(Number(parsedBody?.rowCount)) &&
+          Number(parsedBody?.rowCount) >= 0
+            ? Number(parsedBody.rowCount)
+            : sheetRows.length
+      };
+    } catch (error) {
+      lastError =
+        error?.name === "AbortError"
+          ? `Request Google Sheet timeout (${config.timeoutMs}ms).`
+          : error?.message || "Gagal sinkron ke Google Spreadsheet.";
+
+      if (attempt < maxAttempts) {
+        await delay(220 * attempt);
+      }
+    }
   }
+
+  return {
+    enabled: true,
+    attempted: true,
+    success: false,
+    error: lastError,
+    rowCount: sheetRows.length
+  };
 }

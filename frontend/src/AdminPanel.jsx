@@ -2,9 +2,43 @@
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+const API_TIMEOUT_MS = Number(import.meta.env.VITE_API_TIMEOUT_MS || 12000);
 const TOKEN_KEY = "pkbm_admin_token";
 const FALLBACK_SHEET_PUBLIC_URL =
   import.meta.env.VITE_GOOGLE_SHEET_PUBLIC_URL || "";
+
+async function fetchJsonWithTimeout(url, options = {}, timeoutMs = API_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => {
+    controller.abort();
+  }, timeoutMs);
+
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal
+    });
+
+    let result = {};
+    try {
+      result = await response.json();
+    } catch (_error) {
+      result = {};
+    }
+
+    return { response, result };
+  } catch (error) {
+    const isTimeout =
+      error?.name === "AbortError" ||
+      String(error?.message || "").toLowerCase().includes("aborted");
+    if (isTimeout) {
+      throw new Error("Koneksi ke server timeout. Coba lagi.");
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+}
 
 function CheckIcon() {
   return (
@@ -101,6 +135,15 @@ function SheetIcon() {
       <path d="M8 8H16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
       <path d="M8 12H16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
       <path d="M8 16H12.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function LoadingSpinnerIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4 animate-spin" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" opacity="0.25" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
@@ -210,12 +253,14 @@ export default function AdminPanel({ onNavigate }) {
 
   async function verifySession(token) {
     try {
-      const response = await fetch(`${API_BASE_URL}/admin/me`, {
-        headers: {
-          Authorization: `Bearer ${token}`
+      const { response, result } = await fetchJsonWithTimeout(
+        `${API_BASE_URL}/admin/me`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
         }
-      });
-      const result = await response.json();
+      );
       if (!response.ok || !result.success) {
         throw new Error(result.message || "Sesi admin tidak valid.");
       }
@@ -245,12 +290,14 @@ export default function AdminPanel({ onNavigate }) {
   async function loadRegistrations(token) {
     setLoadingData(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/registrations`, {
-        headers: {
-          Authorization: `Bearer ${token}`
+      const { response, result } = await fetchJsonWithTimeout(
+        `${API_BASE_URL}/registrations`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
         }
-      });
-      const result = await response.json();
+      );
       if (!response.ok || !result.success) {
         throw new Error(result.message || "Gagal mengambil data pendaftar.");
       }
@@ -273,12 +320,14 @@ export default function AdminPanel({ onNavigate }) {
 
   async function loadSpreadsheetIntegration(token) {
     try {
-      const response = await fetch(`${API_BASE_URL}/admin/spreadsheet`, {
-        headers: {
-          Authorization: `Bearer ${token}`
+      const { response, result } = await fetchJsonWithTimeout(
+        `${API_BASE_URL}/admin/spreadsheet`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
         }
-      });
-      const result = await response.json();
+      );
 
       if (!response.ok || !result.success) {
         throw new Error(result.message || "Gagal membaca konfigurasi spreadsheet.");
@@ -308,12 +357,14 @@ export default function AdminPanel({ onNavigate }) {
     setSuccessMessage("");
 
     try {
-      const response = await fetch(`${API_BASE_URL}/admin/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(loginForm)
-      });
-      const result = await response.json();
+      const { response, result } = await fetchJsonWithTimeout(
+        `${API_BASE_URL}/admin/login`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(loginForm)
+        }
+      );
       if (!response.ok || !result.success) {
         throw new Error(result.message || "Login admin gagal.");
       }
@@ -350,15 +401,17 @@ export default function AdminPanel({ onNavigate }) {
     setSuccessMessage("");
 
     try {
-      const response = await fetch(`${API_BASE_URL}/registrations/${id}/status`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${authToken}`
-        },
-        body: JSON.stringify({ status })
-      });
-      const result = await response.json();
+      const { response, result } = await fetchJsonWithTimeout(
+        `${API_BASE_URL}/registrations/${id}/status`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${authToken}`
+          },
+          body: JSON.stringify({ status })
+        }
+      );
       if (!response.ok || !result.success) {
         throw new Error(result.message || "Gagal memperbarui status.");
       }
@@ -390,13 +443,15 @@ export default function AdminPanel({ onNavigate }) {
     setSuccessMessage("");
 
     try {
-      const response = await fetch(`${API_BASE_URL}/registrations/${id}`, {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${authToken}`
+      const { response, result } = await fetchJsonWithTimeout(
+        `${API_BASE_URL}/registrations/${id}`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${authToken}`
+          }
         }
-      });
-      const result = await response.json();
+      );
       if (!response.ok || !result.success) {
         throw new Error(result.message || "Gagal menghapus data.");
       }
@@ -482,6 +537,12 @@ export default function AdminPanel({ onNavigate }) {
           {successMessage ? (
             <p className="mt-4 rounded-xl bg-emerald-100 px-3 py-2 text-sm text-emerald-700">
               {successMessage}
+            </p>
+          ) : null}
+          {loadingActionId ? (
+            <p className="mt-4 inline-flex items-center gap-2 rounded-xl bg-sky-100 px-3 py-2 text-sm text-sky-700">
+              <LoadingSpinnerIcon />
+              Memproses aksi admin, mohon tunggu...
             </p>
           ) : null}
 
@@ -712,7 +773,11 @@ export default function AdminPanel({ onNavigate }) {
                         aria-label={`ACC pendaftar ${item.fullName}`}
                         className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 shadow-sm transition hover:bg-emerald-600 hover:text-white disabled:opacity-70"
                       >
-                        {loadingActionId === `${item.id}:approved` ? "..." : <CheckIcon />}
+                        {loadingActionId === `${item.id}:approved` ? (
+                          <LoadingSpinnerIcon />
+                        ) : (
+                          <CheckIcon />
+                        )}
                       </button>
                       <button
                         type="button"
@@ -722,7 +787,11 @@ export default function AdminPanel({ onNavigate }) {
                         aria-label={`Set pending pendaftar ${item.fullName}`}
                         className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-700 shadow-sm transition hover:bg-amber-500 hover:text-white disabled:opacity-70"
                       >
-                        {loadingActionId === `${item.id}:pending` ? "..." : <ClockIcon />}
+                        {loadingActionId === `${item.id}:pending` ? (
+                          <LoadingSpinnerIcon />
+                        ) : (
+                          <ClockIcon />
+                        )}
                       </button>
                       <button
                         type="button"
@@ -732,7 +801,11 @@ export default function AdminPanel({ onNavigate }) {
                         aria-label={`Hapus pendaftar ${item.fullName}`}
                         className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 shadow-sm transition hover:bg-rose-600 hover:text-white disabled:opacity-70"
                       >
-                        {loadingActionId === `${item.id}:delete` ? "..." : <TrashIcon />}
+                        {loadingActionId === `${item.id}:delete` ? (
+                          <LoadingSpinnerIcon />
+                        ) : (
+                          <TrashIcon />
+                        )}
                       </button>
                     </div>
                   </article>
@@ -799,7 +872,11 @@ export default function AdminPanel({ onNavigate }) {
                             aria-label={`ACC pendaftar ${item.fullName}`}
                             className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-600 hover:text-white disabled:opacity-70"
                           >
-                            {loadingActionId === `${item.id}:approved` ? "..." : <CheckIcon />}
+                            {loadingActionId === `${item.id}:approved` ? (
+                              <LoadingSpinnerIcon />
+                            ) : (
+                              <CheckIcon />
+                            )}
                           </button>
                           <button
                             type="button"
@@ -809,7 +886,11 @@ export default function AdminPanel({ onNavigate }) {
                             aria-label={`Set pending pendaftar ${item.fullName}`}
                             className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-amber-500 hover:text-white disabled:opacity-70"
                           >
-                            {loadingActionId === `${item.id}:pending` ? "..." : <ClockIcon />}
+                            {loadingActionId === `${item.id}:pending` ? (
+                              <LoadingSpinnerIcon />
+                            ) : (
+                              <ClockIcon />
+                            )}
                           </button>
                           <button
                             type="button"
@@ -819,7 +900,11 @@ export default function AdminPanel({ onNavigate }) {
                             aria-label={`Hapus pendaftar ${item.fullName}`}
                             className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-rose-600 hover:text-white disabled:opacity-70"
                           >
-                            {loadingActionId === `${item.id}:delete` ? "..." : <TrashIcon />}
+                            {loadingActionId === `${item.id}:delete` ? (
+                              <LoadingSpinnerIcon />
+                            ) : (
+                              <TrashIcon />
+                            )}
                           </button>
                         </div>
                       </td>

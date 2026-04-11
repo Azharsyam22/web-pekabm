@@ -153,4 +153,77 @@ export async function ensureRegistrationSchema() {
   );
 }
 
+export async function ensureUserSchema() {
+  await pool.query(
+    `CREATE TABLE IF NOT EXISTS users (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      full_name VARCHAR(150) NOT NULL,
+      phone VARCHAR(30) NOT NULL,
+      email VARCHAR(190) NOT NULL,
+      password_hash VARCHAR(255) NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      UNIQUE KEY uq_users_email (email)
+    )`
+  );
+
+  const [fullNameColumnRows] = await pool.query(
+    "SHOW COLUMNS FROM users LIKE 'full_name'"
+  );
+  if (!fullNameColumnRows.length) {
+    await pool.query(
+      "ALTER TABLE users ADD COLUMN full_name VARCHAR(150) NOT NULL AFTER id"
+    );
+  }
+
+  const [phoneColumnRows] = await pool.query("SHOW COLUMNS FROM users LIKE 'phone'");
+  if (!phoneColumnRows.length) {
+    await pool.query(
+      "ALTER TABLE users ADD COLUMN phone VARCHAR(30) NOT NULL AFTER full_name"
+    );
+  }
+
+  const [emailColumnRows] = await pool.query("SHOW COLUMNS FROM users LIKE 'email'");
+  if (!emailColumnRows.length) {
+    await pool.query(
+      "ALTER TABLE users ADD COLUMN email VARCHAR(190) NOT NULL AFTER phone"
+    );
+  }
+
+  const [passwordHashColumnRows] = await pool.query(
+    "SHOW COLUMNS FROM users LIKE 'password_hash'"
+  );
+  if (!passwordHashColumnRows.length) {
+    await pool.query(
+      "ALTER TABLE users ADD COLUMN password_hash VARCHAR(255) NOT NULL AFTER email"
+    );
+  }
+
+  const [createdAtColumnRows] = await pool.query(
+    "SHOW COLUMNS FROM users LIKE 'created_at'"
+  );
+  if (!createdAtColumnRows.length) {
+    await pool.query(
+      "ALTER TABLE users ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
+    );
+  }
+
+  const [updatedAtColumnRows] = await pool.query(
+    "SHOW COLUMNS FROM users LIKE 'updated_at'"
+  );
+  if (!updatedAtColumnRows.length) {
+    await pool.query(
+      "ALTER TABLE users ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+    );
+  }
+
+  const [emailUniqueIndexRows] = await pool.query(
+    "SHOW INDEX FROM users WHERE Column_name = 'email' AND Non_unique = 0 AND Key_name <> 'PRIMARY'"
+  );
+  const hasEmailUniqueIndex = emailUniqueIndexRows.length > 0;
+  if (!hasEmailUniqueIndex) {
+    await pool.query("ALTER TABLE users ADD UNIQUE KEY uq_users_email (email)");
+  }
+}
+
 export default pool;

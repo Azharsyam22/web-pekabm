@@ -29,6 +29,7 @@ Website full-stack untuk landing page, pendaftaran online, integrasi WhatsApp, d
 Jika sebelumnya database sudah pernah dipakai (tabel `registrations` lama), jalankan juga:
 
 5. Import file: `backend/sql/migration_20260406_update_registrations.sql`.
+6. Import file: `backend/sql/migration_20260412_create_users.sql`.
 
 ## 2) Setup Backend (Windows PowerShell)
 
@@ -53,6 +54,8 @@ Edit file `backend/.env`:
 - `ADMIN_PASSWORD` (wajib diisi)
 - `ADMIN_TOKEN_SECRET` (wajib diisi, gunakan string random panjang)
 - `ADMIN_TOKEN_EXPIRES_SECONDS` (default 28800 detik / 8 jam)
+- `USER_TOKEN_SECRET` (wajib diisi saat production, gunakan string random panjang)
+- `USER_TOKEN_EXPIRES_SECONDS` (default 2592000 detik / 30 hari)
 
 ### Hardening API (Disarankan Saat Hosting)
 
@@ -80,6 +83,7 @@ Isi variabel berikut di `backend/.env`:
 - `GOOGLE_FORM_ENTRY_ADDRESS=entry.xxxxx` (opsional)
 - `GOOGLE_FORM_ENTRY_SUPPORTING_DATA=entry.xxxxx` (opsional)
 - `GOOGLE_FORM_ENTRY_ACCOUNT_EMAIL=entry.xxxxx` (opsional)
+- `GOOGLE_FORM_TIMEOUT_MS=4000` (opsional, timeout request ke Google Form dalam ms)
 
 Catatan:
 
@@ -102,6 +106,7 @@ Frontend default berjalan di: `http://localhost:5173`
 Opsional frontend env:
 
 - `VITE_WHATSAPP_NUMBER=62812...`
+- `VITE_API_TIMEOUT_MS=12000`
 
 ### Akses Admin Panel
 
@@ -119,6 +124,7 @@ Opsional frontend env:
 ### Sinkron Realtime ke Google Spreadsheet (Tanpa Download CSV)
 
 Form pendaftaran tetap tersimpan ke database `registrations`, lalu data disinkronkan realtime ke spreadsheet agar admin bisa melihat tabel live.
+Login/register user tersimpan di tabel `users` sehingga bisa dipakai lintas browser/perangkat.
 
 1. Buat Google Spreadsheet baru.
 2. Buka `Extensions > Apps Script`.
@@ -136,13 +142,15 @@ Variabel `.env` terkait spreadsheet:
 - `GOOGLE_SHEET_WEBHOOK_URL=https://script.google.com/macros/s/.../exec`
 - `GOOGLE_SHEET_SECRET=...` (opsional)
 - `GOOGLE_SHEET_PUBLIC_URL=https://docs.google.com/spreadsheets/d/.../edit`
+- `GOOGLE_SHEET_TIMEOUT_MS=4000` (opsional, timeout request ke Apps Script dalam ms)
+- `GOOGLE_SHEET_RETRIES=1` (opsional, retry ringan saat koneksi lambat)
 
 Perilaku realtime:
 
 - Otomatis sync saat pendaftaran baru dibuat.
 - Otomatis sync saat status diubah (ACC/Pending).
 - Otomatis sync saat data dihapus.
-- Sinkron berjalan otomatis tanpa tombol sync di Admin Panel.
+- Sinkron berjalan otomatis di background tanpa menahan submit form atau aksi admin.
 
 ## Opsi Cepat (Tanpa Ngetik Ulang)
 
@@ -157,7 +165,10 @@ Di root project tersedia skrip:
 ## Endpoint Backend (Server)
 
 - `GET /api/health` - cek status API
-- `POST /api/registrations` - simpan pendaftaran
+- `POST /api/auth/register` - register user
+- `POST /api/auth/login` - login user
+- `GET /api/auth/me` - validasi sesi user (user-only, butuh token Bearer)
+- `POST /api/registrations` - simpan pendaftaran (user-only, butuh token Bearer)
 - `GET /api/registrations` - daftar data pendaftaran (admin-only, butuh token Bearer)
 - `PATCH /api/registrations/:id/status` - ubah status pendaftaran (admin-only)
 - `DELETE /api/registrations/:id` - hapus pendaftaran (admin-only)
@@ -170,6 +181,7 @@ Di root project tersedia skrip:
 
 - Tombol WhatsApp sticky selalu tampil.
 - Form pendaftaran:
+  - Login/register user memakai backend + database (bukan localStorage akun browser).
   - Menggunakan nama, email, nomor telp, paket, pendidikan terakhir, tanggal lahir, alamat, dan data pendukung (opsional).
   - Simpan ke database melalui API.
   - Status awal pendaftaran: `pending`.

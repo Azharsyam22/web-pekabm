@@ -6,9 +6,11 @@ import paketBImage from "./assets/images/sstampakdpan.webp";
 import paketCImage from "./assets/images/sstampakdalamkelas.webp";
 import registrationSideImage from "./assets/images/pendaftaran.webp";
 import accreditationProofImage from "./assets/images/sertifikat.webp";
+import { loadUserToken } from "./authStorage";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+const API_TIMEOUT_MS = Number(import.meta.env.VITE_API_TIMEOUT_MS || 12000);
 const WHATSAPP_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER || "6281234567890";
 const ADMIN_PATH = (import.meta.env.VITE_ADMIN_PATH || "/admin").trim() || "/admin";
 
@@ -69,6 +71,32 @@ function openWhatsApp() {
   if (!popup) {
     window.location.href = url;
   }
+}
+
+function LoadingSpinner({ className = "h-4 w-4" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      className={`${className} animate-spin`}
+      aria-hidden="true"
+    >
+      <circle
+        cx="12"
+        cy="12"
+        r="9"
+        stroke="currentColor"
+        strokeWidth="2"
+        opacity="0.25"
+      />
+      <path
+        d="M21 12a9 9 0 0 0-9-9"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
 }
 
 export default function App({ onNavigate, userSession, onUserLogout }) {
@@ -546,6 +574,9 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (submitState.loading) {
+      return;
+    }
     setRegistrationReceipt(null);
 
     const sanitizedForm = sanitizeFormValues(form);
@@ -566,22 +597,51 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
     });
 
     try {
+      const userToken = loadUserToken();
+      if (!userToken) {
+        throw new Error("Sesi login berakhir. Silakan login ulang.");
+      }
+
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => {
+        controller.abort();
+      }, API_TIMEOUT_MS);
+
       const response = await fetch(`${API_BASE_URL}/registrations`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...sanitizedForm,
           accountEmail: userSession?.email || ""
-        })
+        }),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${userToken}`
+        },
+        signal: controller.signal
+      }).finally(() => {
+        window.clearTimeout(timeoutId);
       });
 
-      const result = await response.json();
+      let result = {};
+      try {
+        result = await response.json();
+      } catch (_error) {
+        result = {};
+      }
 
       if (!response.ok || !result.success) {
         if (response.status === 400) {
-          throw new Error("Lengkapi nama, email, nomor telp, dan pilihan paket.");
+          throw new Error(
+            result?.message ||
+              "Lengkapi nama, email, nomor telp, dan pilihan paket."
+          );
         }
-        throw new Error("Pendaftaran belum berhasil. Silakan coba lagi.");
+        if (response.status === 401) {
+          throw new Error("Sesi login berakhir. Silakan login ulang.");
+        }
+        throw new Error(
+          result?.message || "Pendaftaran belum berhasil. Silakan coba lagi."
+        );
       }
 
       setSubmitState({
@@ -603,11 +663,29 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
       });
       setRegistrationStep("review");
     } catch (error) {
+      const isTimeoutError =
+        error?.name === "AbortError" ||
+        String(error?.message || "")
+          .toLowerCase()
+          .includes("aborted");
+      const isSessionExpired = String(error?.message || "")
+        .toLowerCase()
+        .includes("sesi login berakhir");
+      if (isSessionExpired) {
+        if (onUserLogout) {
+          onUserLogout();
+        }
+        if (onNavigate) {
+          onNavigate("/login");
+        }
+      }
       setRegistrationReceipt(null);
       setSubmitState({
         loading: false,
         type: "error",
-        message: error.message || "Pendaftaran belum berhasil. Silakan coba lagi."
+        message: isTimeoutError
+          ? "Koneksi sedang lambat. Coba kirim lagi."
+          : error.message || "Pendaftaran belum berhasil. Silakan coba lagi."
       });
     }
   }
@@ -1382,6 +1460,13 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                           </p>
                         ) : null}
 
+                        {submitState.loading ? (
+                          <p className="mt-3 inline-flex items-center gap-2 rounded-xl bg-sky-100 px-3 py-2 text-sm text-sky-700">
+                            <LoadingSpinner />
+                            Sedang mengirim pendaftaran, mohon tunggu...
+                          </p>
+                        ) : null}
+
                         <div className="mt-4 flex flex-wrap gap-2.5">
                           <button
                             type="submit"
@@ -1428,7 +1513,7 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                           <button
                             type="button"
                             onClick={handleBackToRegistrationForm}
-                            className="rounded-xl border border-sky-200 bg-white px-5 py-2.5 font-semibold text-sky-700 transition hover:bg-sky-50"
+                            className="rounded-xl border border-sky-200 bg-white px-5 py-2.5 font-semibold text-sky-700 transition hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             Kembali ke Pendaftaran
                           </button>
@@ -1494,6 +1579,7 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                           <button
                             type="button"
                             onClick={handleBackToRegistrationForm}
+                            disabled={submitState.loading}
                             className="rounded-xl border border-sky-200 bg-white px-5 py-2.5 font-semibold text-sky-700 transition hover:bg-sky-50"
                           >
                             Kembali Edit
@@ -1501,9 +1587,16 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                           <button
                             type="submit"
                             disabled={submitState.loading}
-                            className="hover-rise rounded-xl bg-sky-600 px-5 py-2.5 font-semibold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-70"
+                            className="hover-rise inline-flex items-center gap-2 rounded-xl bg-sky-600 px-5 py-2.5 font-semibold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-70"
                           >
-                            {submitState.loading ? "Mengirim..." : "Kirim Pendaftaran"}
+                            {submitState.loading ? (
+                              <>
+                                <LoadingSpinner />
+                                Mengirim...
+                              </>
+                            ) : (
+                              "Kirim Pendaftaran"
+                            )}
                           </button>
                         </div>
                       </form>

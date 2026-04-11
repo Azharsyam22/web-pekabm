@@ -12,6 +12,7 @@ import {
 
 const allowedPackages = new Set(["A", "B", "C"]);
 const allowedStatuses = new Set(["pending", "approved"]);
+let spreadsheetSyncQueue = Promise.resolve();
 
 function buildRegistrationTicketNumber(id) {
   const now = new Date();
@@ -36,24 +37,18 @@ function buildGoogleFormStatus(syncResult) {
   };
 }
 
-function buildGoogleSheetStatus(syncResult) {
-  if (!syncResult?.enabled) {
+function buildQueuedGoogleSheetStatus() {
+  const config = getGoogleSheetSyncConfig();
+  if (!config.enabled) {
     return {
       googleSheetStatus: "disabled",
       googleSheetError: null
     };
   }
 
-  if (!syncResult?.attempted) {
-    return {
-      googleSheetStatus: "idle",
-      googleSheetError: null
-    };
-  }
-
   return {
-    googleSheetStatus: syncResult.success ? "synced" : "failed",
-    googleSheetError: syncResult.success ? null : syncResult.error || null
+    googleSheetStatus: "queued",
+    googleSheetError: null
   };
 }
 
@@ -83,6 +78,30 @@ async function syncSpreadsheetSnapshotSafe(trigger) {
   }
 }
 
+function queueSpreadsheetSnapshotSync(trigger) {
+  const config = getGoogleSheetSyncConfig();
+  if (!config.enabled) {
+    return;
+  }
+
+  spreadsheetSyncQueue = spreadsheetSyncQueue
+    .then(async () => {
+      const result = await syncSpreadsheetSnapshotSafe(trigger);
+      if (result.enabled && result.attempted && !result.success) {
+        console.warn(
+          `[Spreadsheet Sync] gagal (${trigger}):`,
+          result.error || "unknown error"
+        );
+      }
+    })
+    .catch((error) => {
+      console.warn(
+        "[Spreadsheet Sync] queue error:",
+        error?.message || "unknown error"
+      );
+    });
+}
+
 function normalizeStatus(status) {
   const normalized = String(status || "").toLowerCase().trim();
   if (normalized === "acc") {
@@ -99,12 +118,6 @@ export async function createRegistration(req, res) {
     success: false,
     error: null
   };
-  let googleSheetSyncResult = {
-    enabled: false,
-    attempted: false,
-    success: false,
-    error: null
-  };
 
   try {
     const {
@@ -115,8 +128,7 @@ export async function createRegistration(req, res) {
       lastEducation,
       birthDate,
       address,
-      supportingData,
-      accountEmail
+      supportingData
     } = req.body;
 
     if (!fullName || !email || !phone || !program || !lastEducation || !birthDate || !address) {
@@ -141,7 +153,9 @@ export async function createRegistration(req, res) {
     const sanitizedBirthDate = String(birthDate).trim();
     const sanitizedAddress = String(address).trim();
     const sanitizedSupportingData = String(supportingData || "").trim();
-    const sanitizedAccountEmail = String(accountEmail || "").trim().toLowerCase();
+    const sanitizedAccountEmail = String(req.user?.email || "")
+      .trim()
+      .toLowerCase();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const phoneRegex = /^[0-9+\-\s()]{8,20}$/;
     const birthDateRegex = /^\d{4}-\d{2}-\d{2}$/;
@@ -195,10 +209,10 @@ export async function createRegistration(req, res) {
       });
     }
 
-    if (sanitizedAccountEmail && !emailRegex.test(sanitizedAccountEmail)) {
-      return res.status(400).json({
+    if (!sanitizedAccountEmail || !emailRegex.test(sanitizedAccountEmail)) {
+      return res.status(401).json({
         success: false,
-        message: "Format akun email tidak valid."
+        message: "Sesi akun login tidak valid. Silakan login ulang."
       });
     }
 
@@ -249,7 +263,7 @@ export async function createRegistration(req, res) {
     );
     const insertId = result.insertId;
     await connection.commit();
-    googleSheetSyncResult = await syncSpreadsheetSnapshotSafe("create");
+    queueSpreadsheetSnapshotSync("create");
 
     return res.status(201).json({
       success: true,
@@ -269,7 +283,7 @@ export async function createRegistration(req, res) {
         status: "pending",
         dbStatus: "saved",
         ...buildGoogleFormStatus(googleFormSyncResult),
-        ...buildGoogleSheetStatus(googleSheetSyncResult)
+        ...buildQueuedGoogleSheetStatus()
       }
     });
   } catch (error) {
@@ -357,7 +371,7 @@ export async function updateRegistrationStatus(req, res) {
       });
     }
 
-    const googleSheetSyncResult = await syncSpreadsheetSnapshotSafe("status_update");
+    queueSpreadsheetSnapshotSync("status_update");
 
     return res.json({
       success: true,
@@ -365,7 +379,7 @@ export async function updateRegistrationStatus(req, res) {
       data: {
         id,
         status,
-        ...buildGoogleSheetStatus(googleSheetSyncResult)
+        ...buildQueuedGoogleSheetStatus()
       }
     });
   } catch (error) {
@@ -399,14 +413,14 @@ export async function deleteRegistration(req, res) {
       });
     }
 
-    const googleSheetSyncResult = await syncSpreadsheetSnapshotSafe("delete");
+    queueSpreadsheetSnapshotSync("delete");
 
     return res.json({
       success: true,
       message: "Data pendaftaran berhasil dihapus.",
       data: {
         id,
-        ...buildGoogleSheetStatus(googleSheetSyncResult)
+        ...buildQueuedGoogleSheetStatus()
       }
     });
   } catch (error) {

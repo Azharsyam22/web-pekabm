@@ -3,7 +3,12 @@ import cors from "cors";
 import dotenv from "dotenv";
 import registrationRoutes from "./routes/registrationRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
-import { checkDbConnection, ensureRegistrationSchema } from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js";
+import {
+  checkDbConnection,
+  ensureRegistrationSchema,
+  ensureUserSchema
+} from "./config/db.js";
 import securityHeaders from "./middlewares/securityHeaders.js";
 import { isAdminAuthConfigured } from "./services/adminAuthService.js";
 
@@ -23,6 +28,7 @@ const corsOrigins = (process.env.CORS_ORIGIN || defaultOrigins.join(","))
 const isProduction = String(process.env.NODE_ENV || "").toLowerCase() === "production";
 
 app.disable("x-powered-by");
+app.set("trust proxy", 1);
 app.use(securityHeaders);
 
 app.use(
@@ -47,6 +53,7 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api/admin", adminRoutes);
+app.use("/api/auth", authRoutes);
 app.use("/api/registrations", registrationRoutes);
 
 app.use((error, _req, res, _next) => {
@@ -73,9 +80,16 @@ async function start() {
     );
   }
 
+  if (!String(process.env.USER_TOKEN_SECRET || "").trim()) {
+    console.warn(
+      "USER_TOKEN_SECRET belum diisi. Untuk production wajib isi di backend/.env agar sesi user aman."
+    );
+  }
+
   try {
     await checkDbConnection();
     await ensureRegistrationSchema();
+    await ensureUserSchema();
     console.log("Koneksi database aktif.");
   } catch (error) {
     console.warn(
@@ -84,8 +98,19 @@ async function start() {
     );
   }
 
-  app.listen(port, () => {
+  const server = app.listen(port, () => {
     console.log(`Server berjalan di http://localhost:${port}`);
+  });
+
+  server.on("error", (error) => {
+    if (error?.code === "EADDRINUSE") {
+      console.error(
+        `Port ${port} sudah dipakai proses lain. Tutup proses lama backend atau ganti PORT di backend/.env.`
+      );
+      return;
+    }
+
+    console.error("Gagal menjalankan server:", error?.message || error);
   });
 }
 

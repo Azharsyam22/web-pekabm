@@ -40,22 +40,29 @@ export default function AuthPage({ onNavigate, onLoginSuccess }) {
     event.preventDefault();
     setLoading(true);
     setStatus({ type: "", message: "" });
+    try {
+      const result = await loginUser(loginForm);
+      if (!result.success) {
+        setStatus({ type: "error", message: result.message });
+        setLoading(false);
+        return;
+      }
 
-    const result = loginUser(loginForm);
-    if (!result.success) {
-      setStatus({ type: "error", message: result.message });
+      setStatus({ type: "success", message: "Login berhasil. Mengarahkan ke homepage..." });
+      if (onLoginSuccess) {
+        onLoginSuccess(result.session);
+      }
+      setTimeout(() => {
+        goHome();
+        setLoading(false);
+      }, 220);
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: error?.message || "Login gagal. Silakan coba lagi."
+      });
       setLoading(false);
-      return;
     }
-
-    setStatus({ type: "success", message: "Login berhasil. Mengarahkan ke homepage..." });
-    if (onLoginSuccess) {
-      onLoginSuccess(result.session);
-    }
-    setTimeout(() => {
-      goHome();
-      setLoading(false);
-    }, 220);
   }
 
   async function handleRegister(event) {
@@ -78,24 +85,32 @@ export default function AuthPage({ onNavigate, onLoginSuccess }) {
       return;
     }
 
-    const result = registerUser(registerForm);
-    if (!result.success) {
-      setStatus({ type: "error", message: result.message });
-      setLoading(false);
-      return;
-    }
+    try {
+      const result = await registerUser(registerForm);
+      if (!result.success) {
+        setStatus({ type: "error", message: result.message });
+        setLoading(false);
+        return;
+      }
 
-    setStatus({
-      type: "success",
-      message: "Akun berhasil dibuat. Anda sudah login dan akan diarahkan ke homepage."
-    });
-    if (onLoginSuccess) {
-      onLoginSuccess(result.session);
-    }
-    setTimeout(() => {
-      goHome();
+      setStatus({
+        type: "success",
+        message: "Akun berhasil dibuat. Anda sudah login dan akan diarahkan ke homepage."
+      });
+      if (onLoginSuccess) {
+        onLoginSuccess(result.session);
+      }
+      setTimeout(() => {
+        goHome();
+        setLoading(false);
+      }, 220);
+    } catch (error) {
+      setStatus({
+        type: "error",
+        message: error?.message || "Register gagal. Silakan coba lagi."
+      });
       setLoading(false);
-    }, 220);
+    }
   }
 
   return (

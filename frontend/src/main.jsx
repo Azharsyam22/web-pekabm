@@ -3,7 +3,11 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import AdminPanel from "./AdminPanel";
 import AuthPage from "./AuthPage";
-import { clearUserSession, loadUserSession } from "./authStorage";
+import {
+  clearUserSession,
+  loadUserSession,
+  verifyUserSession
+} from "./authStorage";
 import "./index.css";
 
 const ADMIN_PATH = (import.meta.env.VITE_ADMIN_PATH || "/admin").trim() || "/admin";
@@ -104,6 +108,25 @@ function RootRouter() {
       clearRouteTimers();
     };
   }, [clearRouteTimers]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    verifyUserSession().then((result) => {
+      if (!isMounted) {
+        return;
+      }
+      if (!result.success) {
+        setUserSession(null);
+        return;
+      }
+      setUserSession(result.session);
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const handleUserLoginSuccess = useCallback((session) => {
     setUserSession(session || loadUserSession());

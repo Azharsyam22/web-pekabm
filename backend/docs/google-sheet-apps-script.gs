@@ -30,6 +30,8 @@ function doPost(e) {
       existingFilter.remove();
     }
 
+    // Bersihkan semua isi agar snapshot data selalu sama dengan admin panel.
+    // Style utama akan dipasang ulang di bawah.
     sheet.clear();
     sheet.clearConditionalFormatRules();
 
@@ -74,14 +76,16 @@ function doPost(e) {
         .setVerticalAlignment("middle")
         .setWrap(true);
 
+      // warna selang-seling agar benar-benar terlihat seperti tabel data penting
+      const zebra = tableValues.map(function (_row, index) {
+        const color = index % 2 === 0 ? "#f8fbff" : "#ffffff";
+        return Array(columns.length).fill(color);
+      });
+      bodyRange.setBackgrounds(zebra);
+
       // pastikan nomor telp dan tiket tidak berubah format otomatis
       sheet.getRange(2, 2, tableValues.length, 1).setNumberFormat("@");
       sheet.getRange(2, 5, tableValues.length, 1).setNumberFormat("@");
-
-      // zebra table style
-      sheet.getRange(2, 1, tableValues.length, columns.length).applyRowBanding(
-        SpreadsheetApp.BandingTheme.BLUE
-      );
 
       // conditional format status
       const statusRange = sheet.getRange(2, 12, tableValues.length, 1);
@@ -116,7 +120,8 @@ function doPost(e) {
       }
 
       const totalRows = Math.max(rows.length + 1, 2);
-      sheet.getRange(1, 1, totalRows, columns.length).setBorder(
+      const tableRange = sheet.getRange(1, 1, totalRows, columns.length);
+      tableRange.setBorder(
         true,
         true,
         true,
@@ -127,6 +132,7 @@ function doPost(e) {
         SpreadsheetApp.BorderStyle.SOLID
       );
       sheet.getRange(1, 1, 1, columns.length).createFilter();
+      sheet.setFrozenColumns(1);
     }
 
     return ContentService.createTextOutput(

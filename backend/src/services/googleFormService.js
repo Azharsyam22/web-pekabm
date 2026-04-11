@@ -6,6 +6,30 @@ function readEnv(name) {
   return String(process.env[name] || "").trim();
 }
 
+function readPositiveNumberEnv(name, fallbackValue) {
+  const parsed = Number(process.env[name]);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return fallbackValue;
+  }
+  return parsed;
+}
+
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const controller = new AbortController();
+  const timerId = setTimeout(() => {
+    controller.abort();
+  }, timeoutMs);
+
+  try {
+    return await fetch(url, {
+      ...options,
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timerId);
+  }
+}
+
 function buildFieldMapping() {
   return [
     {
@@ -68,6 +92,7 @@ export async function syncRegistrationToGoogleForm(registration) {
   }
 
   const actionUrl = readEnv("GOOGLE_FORM_ACTION_URL");
+  const timeoutMs = readPositiveNumberEnv("GOOGLE_FORM_TIMEOUT_MS", 4000);
   const fieldMapping = buildFieldMapping();
 
   if (!actionUrl) {
@@ -102,14 +127,18 @@ export async function syncRegistrationToGoogleForm(registration) {
   body.append("fbzx", String(Date.now()));
 
   try {
-    const response = await fetch(actionUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+    const response = await fetchWithTimeout(
+      actionUrl,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+        },
+        body: body.toString(),
+        redirect: "manual"
       },
-      body: body.toString(),
-      redirect: "manual"
-    });
+      timeoutMs
+    );
 
     if (![200, 302].includes(response.status)) {
       throw new Error(`HTTP ${response.status}`);
@@ -127,7 +156,9 @@ export async function syncRegistrationToGoogleForm(registration) {
       attempted: true,
       success: false,
       error:
-        error?.message ||
+        (error?.name === "AbortError"
+          ? `Request Google Form timeout (${timeoutMs}ms).`
+          : error?.message) ||
         "Gagal kirim data ke Google Form. Cek URL formResponse dan mapping entry.*."
     };
   }
