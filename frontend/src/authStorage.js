@@ -103,7 +103,10 @@ export async function registerUser(payload) {
   if (!response.ok || !result.success) {
     return {
       success: false,
-      message: result?.message || "Register gagal. Silakan coba lagi."
+      message:
+        response.status === 409
+          ? "Email sudah terdaftar. Silakan login."
+          : result?.message || "Register gagal. Silakan coba lagi."
     };
   }
 

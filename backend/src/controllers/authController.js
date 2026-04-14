@@ -103,6 +103,13 @@ export async function registerUser(req, res) {
       }
     });
   } catch (error) {
+    if (error?.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({
+        success: false,
+        message: "Email sudah terdaftar. Silakan login."
+      });
+    }
+
     return res.status(500).json({
       success: false,
       message: "Terjadi kesalahan server saat register.",

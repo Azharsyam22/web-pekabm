@@ -1,6 +1,8 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import path from "path";
+import { fileURLToPath } from "url";
 import registrationRoutes from "./routes/registrationRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
@@ -12,7 +14,9 @@ import {
 import securityHeaders from "./middlewares/securityHeaders.js";
 import { isAdminAuthConfigured } from "./services/adminAuthService.js";
 
-dotenv.config();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
 const app = express();
 const port = Number(process.env.PORT || 5000);
@@ -21,10 +25,16 @@ const defaultOrigins = [
   "http://127.0.0.1:5173",
   "http://[::1]:5173"
 ];
+
+function normalizeOrigin(value) {
+  return String(value || "").trim().replace(/\/+$/, "").toLowerCase();
+}
+
 const corsOrigins = (process.env.CORS_ORIGIN || defaultOrigins.join(","))
   .split(",")
-  .map((origin) => origin.trim())
+  .map((origin) => normalizeOrigin(origin))
   .filter(Boolean);
+const allowAllCors = corsOrigins.includes("*");
 const isProduction = String(process.env.NODE_ENV || "").toLowerCase() === "production";
 
 app.disable("x-powered-by");
@@ -34,7 +44,13 @@ app.use(securityHeaders);
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || corsOrigins.includes(origin)) {
+      const normalizedOrigin = normalizeOrigin(origin);
+      const isAllowed =
+        allowAllCors ||
+        !origin ||
+        corsOrigins.includes(normalizedOrigin);
+
+      if (isAllowed) {
         callback(null, true);
         return;
       }

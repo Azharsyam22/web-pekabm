@@ -202,6 +202,15 @@ export async function createRegistration(req, res) {
       });
     }
 
+    const birthDateObject = new Date(sanitizedBirthDate);
+    const now = new Date();
+    if (birthDateObject > now) {
+      return res.status(400).json({
+        success: false,
+        message: "Tanggal lahir tidak boleh lebih dari hari ini."
+      });
+    }
+
     if (sanitizedAddress.length < 5) {
       return res.status(400).json({
         success: false,
