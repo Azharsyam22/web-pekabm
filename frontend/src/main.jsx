@@ -24,6 +24,54 @@ function toView(pathname) {
   return "home";
 }
 
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error) {
+    if (import.meta.env.DEV) {
+      // eslint-disable-next-line no-console
+      console.error("UI fatal error:", error);
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-slate-100 px-4 py-12">
+          <div className="mx-auto w-full max-w-lg rounded-2xl border border-sky-100 bg-white p-6 text-center shadow-lg">
+            <p className="text-sm font-bold uppercase tracking-wider text-sky-600">
+              Sistem Perlu Dimuat Ulang
+            </p>
+            <h1 className="mt-2 font-heading text-2xl font-bold text-slate-900">
+              Terjadi gangguan tampilan
+            </h1>
+            <p className="mt-3 text-sm text-slate-600">
+              Silakan muat ulang halaman. Data yang sudah tersimpan di server
+              tetap aman.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-5 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-700"
+            >
+              Muat Ulang Halaman
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
 function RootRouter() {
   const [view, setView] = useState(() => toView(window.location.pathname));
   const [viewTransitionKey, setViewTransitionKey] = useState(0);
@@ -162,4 +210,8 @@ function RootRouter() {
   );
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(<RootRouter />);
+ReactDOM.createRoot(document.getElementById("root")).render(
+  <AppErrorBoundary>
+    <RootRouter />
+  </AppErrorBoundary>
+);

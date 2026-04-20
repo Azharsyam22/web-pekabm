@@ -122,6 +122,7 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
   const [registrationReceipt, setRegistrationReceipt] = useState(null);
   const [isAccreditationOpen, setIsAccreditationOpen] = useState(false);
   const navRef = useRef(null);
+  const fullNameInputRef = useRef(null);
   const sectionRatiosRef = useRef(new Map());
   const sectionFrameRef = useRef(null);
   const smoothScrollFrameRef = useRef(null);
@@ -542,6 +543,14 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
     setRegistrationStep("review");
   }
 
+  function focusRegistrationFormField() {
+    window.requestAnimationFrame(() => {
+      if (fullNameInputRef.current) {
+        fullNameInputRef.current.focus();
+      }
+    });
+  }
+
   function handleBackToRegistrationForm() {
     setRegistrationStep("form");
     setRegistrationReceipt(null);
@@ -550,6 +559,7 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
       type: "",
       message: ""
     });
+    focusRegistrationFormField();
   }
 
   function formatProgram(programCode) {
@@ -1330,7 +1340,9 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                               Nama Lengkap
                             </label>
                             <input
+                              ref={fullNameInputRef}
                               type="text"
+                              name="fullName"
                               required
                               value={form.fullName}
                               onChange={(event) =>
@@ -1512,7 +1524,10 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                         <div className="mt-4 flex flex-wrap gap-2.5">
                           <button
                             type="button"
-                            onClick={handleBackToRegistrationForm}
+                            onClick={(event) => {
+                              event.preventDefault();
+                              handleBackToRegistrationForm();
+                            }}
                             className="rounded-xl border border-sky-200 bg-white px-5 py-2.5 font-semibold text-sky-700 transition hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             Kembali ke Pendaftaran
@@ -1578,7 +1593,10 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                         <div className="mt-4 flex flex-wrap gap-2.5">
                           <button
                             type="button"
-                            onClick={handleBackToRegistrationForm}
+                            onClick={(event) => {
+                              event.preventDefault();
+                              handleBackToRegistrationForm();
+                            }}
                             disabled={submitState.loading}
                             className="rounded-xl border border-sky-200 bg-white px-5 py-2.5 font-semibold text-sky-700 transition hover:bg-sky-50"
                           >

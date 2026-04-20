@@ -18,6 +18,10 @@ const pool = mysql.createPool({
   queueLimit: 0
 });
 
+export async function closeDbPool() {
+  await pool.end();
+}
+
 export async function checkDbConnection() {
   const connection = await pool.getConnection();
   connection.release();

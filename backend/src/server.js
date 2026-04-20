@@ -8,6 +8,7 @@ import adminRoutes from "./routes/adminRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import {
   checkDbConnection,
+  closeDbPool,
   ensureRegistrationSchema,
   ensureUserSchema
 } from "./config/db.js";
@@ -20,6 +21,7 @@ dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
 const app = express();
 const port = Number(process.env.PORT || 5000);
+const REQUEST_TIMEOUT_MS = Number(process.env.REQUEST_TIMEOUT_MS || 30000);
 const defaultOrigins = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
@@ -60,6 +62,19 @@ app.use(
   })
 );
 app.use(express.json({ limit: "200kb" }));
+app.use((req, res, next) => {
+  req.setTimeout(REQUEST_TIMEOUT_MS);
+  res.setTimeout(REQUEST_TIMEOUT_MS, () => {
+    if (res.headersSent) {
+      return;
+    }
+    res.status(504).json({
+      success: false,
+      message: "Waktu proses permintaan habis. Silakan coba lagi."
+    });
+  });
+  next();
+});
 
 app.get("/api/health", (_req, res) => {
   res.json({
@@ -71,6 +86,12 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/admin", adminRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/registrations", registrationRoutes);
+app.use((_req, res) => {
+  res.status(404).json({
+    success: false,
+    message: "Endpoint tidak ditemukan."
+  });
+});
 
 app.use((error, _req, res, _next) => {
   const isCorsError = String(error?.message || "")
@@ -117,6 +138,9 @@ async function start() {
   const server = app.listen(port, () => {
     console.log(`Server berjalan di http://localhost:${port}`);
   });
+  server.requestTimeout = REQUEST_TIMEOUT_MS;
+  server.headersTimeout = REQUEST_TIMEOUT_MS + 5000;
+  server.keepAliveTimeout = 5000;
 
   server.on("error", (error) => {
     if (error?.code === "EADDRINUSE") {
@@ -127,6 +151,62 @@ async function start() {
     }
 
     console.error("Gagal menjalankan server:", error?.message || error);
+  });
+
+  let shuttingDown = false;
+  async function gracefulShutdown(signal) {
+    if (shuttingDown) {
+      return;
+    }
+    shuttingDown = true;
+    console.log(`Menerima ${signal}. Menutup server...`);
+
+    const forceExitTimer = setTimeout(() => {
+      console.error("Shutdown timeout. Proses dihentikan paksa.");
+      process.exit(1);
+    }, 10000);
+
+    try {
+      await new Promise((resolve, reject) => {
+        server.close((error) => {
+          if (error) {
+            reject(error);
+            return;
+          }
+          resolve();
+        });
+      });
+
+      try {
+        await closeDbPool();
+      } catch (dbError) {
+        console.warn(
+          "Pool database gagal ditutup dengan bersih:",
+          dbError?.message || dbError
+        );
+      }
+
+      clearTimeout(forceExitTimer);
+      console.log("Shutdown selesai.");
+      process.exit(0);
+    } catch (error) {
+      clearTimeout(forceExitTimer);
+      console.error("Gagal shutdown bersih:", error?.message || error);
+      process.exit(1);
+    }
+  }
+
+  process.on("SIGINT", () => {
+    gracefulShutdown("SIGINT");
+  });
+  process.on("SIGTERM", () => {
+    gracefulShutdown("SIGTERM");
+  });
+  process.on("unhandledRejection", (reason) => {
+    console.error("Unhandled rejection:", reason);
+  });
+  process.on("uncaughtException", (error) => {
+    console.error("Uncaught exception:", error);
   });
 }
 
