@@ -244,6 +244,7 @@ export default function AdminPanel({ onNavigate }) {
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [registrations, setRegistrations] = useState([]);
+  const [statusTarget, setStatusTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [spreadsheetMeta, setSpreadsheetMeta] = useState({
     enabled: false,
@@ -423,11 +424,37 @@ export default function AdminPanel({ onNavigate }) {
         }.`
       );
       await loadRegistrations(authToken);
+      return true;
     } catch (error) {
       setErrorMessage(error.message || "Gagal memperbarui status.");
+      return false;
     } finally {
       setLoadingActionId("");
     }
+  }
+
+  function openStatusConfirmation(item, status) {
+    if (!item?.id || !status) {
+      return;
+    }
+
+    setStatusTarget({
+      id: item.id,
+      fullName: item.fullName || "",
+      status
+    });
+  }
+
+  function closeStatusConfirmation() {
+    if (
+      statusTarget?.id &&
+      statusTarget?.status &&
+      loadingActionId === `${statusTarget.id}:${statusTarget.status}`
+    ) {
+      return;
+    }
+
+    setStatusTarget(null);
   }
 
   function openDeleteConfirmation(item) {
@@ -485,12 +512,13 @@ export default function AdminPanel({ onNavigate }) {
   }
 
   useEffect(() => {
-    if (!deleteTarget) {
+    if (!deleteTarget && !statusTarget) {
       return undefined;
     }
 
     const onKeyDown = (event) => {
       if (event.key === "Escape") {
+        closeStatusConfirmation();
         closeDeleteConfirmation();
       }
     };
@@ -499,7 +527,7 @@ export default function AdminPanel({ onNavigate }) {
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [deleteTarget, loadingActionId]);
+  }, [deleteTarget, statusTarget, loadingActionId]);
 
   const filteredRows = useMemo(() => {
     const keyword = search.trim().toLowerCase();
@@ -803,7 +831,7 @@ export default function AdminPanel({ onNavigate }) {
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       <button
                         type="button"
-                        onClick={() => handleUpdateStatus(item.id, "approved")}
+                        onClick={() => openStatusConfirmation(item, "approved")}
                         disabled={loadingActionId === `${item.id}:approved`}
                         title="ACC"
                         aria-label={`ACC pendaftar ${item.fullName}`}
@@ -817,7 +845,7 @@ export default function AdminPanel({ onNavigate }) {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleUpdateStatus(item.id, "pending")}
+                        onClick={() => openStatusConfirmation(item, "pending")}
                         disabled={loadingActionId === `${item.id}:pending`}
                         title="Pending"
                         aria-label={`Set pending pendaftar ${item.fullName}`}
@@ -902,7 +930,7 @@ export default function AdminPanel({ onNavigate }) {
                         <div className="flex flex-nowrap gap-1.5 whitespace-nowrap">
                           <button
                             type="button"
-                            onClick={() => handleUpdateStatus(item.id, "approved")}
+                            onClick={() => openStatusConfirmation(item, "approved")}
                             disabled={loadingActionId === `${item.id}:approved`}
                             title="ACC"
                             aria-label={`ACC pendaftar ${item.fullName}`}
@@ -916,7 +944,7 @@ export default function AdminPanel({ onNavigate }) {
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleUpdateStatus(item.id, "pending")}
+                            onClick={() => openStatusConfirmation(item, "pending")}
                             disabled={loadingActionId === `${item.id}:pending`}
                             title="Pending"
                             aria-label={`Set pending pendaftar ${item.fullName}`}
@@ -952,6 +980,101 @@ export default function AdminPanel({ onNavigate }) {
           </div>
         </div>
       </div>
+      {statusTarget ? (
+        <div
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-[2px]"
+          onClick={closeStatusConfirmation}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="status-dialog-title"
+          >
+            <p
+              id="status-dialog-title"
+              className="font-heading text-xl font-bold text-slate-900"
+            >
+              Ubah Status Pendaftaran?
+            </p>
+            <p className="mt-3 text-sm text-slate-600">
+              Data ID #{statusTarget.id}
+              {statusTarget.fullName ? ` (${statusTarget.fullName})` : ""} akan
+              diubah menjadi{" "}
+              <span className="font-semibold text-slate-900">
+                {statusTarget.status === "approved" ? "ACC" : "Pending"}
+              </span>
+              .
+            </p>
+            <p
+              className={`mt-2 text-sm font-semibold ${
+                statusTarget.status === "approved"
+                  ? "text-emerald-600"
+                  : "text-amber-600"
+              }`}
+            >
+              Pastikan status yang dipilih sudah sesuai.
+            </p>
+
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={closeStatusConfirmation}
+                disabled={
+                  loadingActionId === `${statusTarget.id}:${statusTarget.status}`
+                }
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const success = await handleUpdateStatus(
+                    statusTarget.id,
+                    statusTarget.status
+                  );
+                  if (success) {
+                    setStatusTarget((current) =>
+                      current?.id === statusTarget.id &&
+                      current?.status === statusTarget.status
+                        ? null
+                        : current
+                    );
+                  }
+                }}
+                disabled={
+                  loadingActionId === `${statusTarget.id}:${statusTarget.status}`
+                }
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-70 ${
+                  statusTarget.status === "approved"
+                    ? "bg-emerald-600 hover:bg-emerald-700"
+                    : "bg-amber-500 hover:bg-amber-600"
+                }`}
+              >
+                {loadingActionId === `${statusTarget.id}:${statusTarget.status}` ? (
+                  <>
+                    <LoadingSpinnerIcon />
+                    Menyimpan...
+                  </>
+                ) : (
+                  <>
+                    {statusTarget.status === "approved" ? (
+                      <CheckIcon />
+                    ) : (
+                      <ClockIcon />
+                    )}
+                    {statusTarget.status === "approved"
+                      ? "Ya, Ubah ke ACC"
+                      : "Ya, Ubah ke Pending"}
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {deleteTarget ? (
         <div
           className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-[2px]"
