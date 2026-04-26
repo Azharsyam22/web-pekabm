@@ -724,8 +724,76 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
     smoothScrollToSection("program");
   }
 
+  function renderProgramCard(program, options = {}) {
+    const { extraClassName = "", compact = false } = options;
+    return (
+      <article
+        key={program.code}
+        className={`hover-rise premium-program-card mobile-program-card overflow-hidden rounded-3xl border border-sky-100 bg-white shadow-card ${extraClassName}`}
+      >
+        <div className="program-card-media relative h-44 w-full">
+          <img
+            src={program.image}
+            alt={program.title}
+            className="h-full w-full object-cover"
+            loading="lazy"
+          />
+          <div className="absolute inset-0 bg-sky-900/25" />
+        </div>
+        <div className="p-6">
+          <p className="text-xs font-bold uppercase tracking-wider text-sky-500">
+            Paket {program.code}
+          </p>
+          <h3 className={`mt-3 font-heading font-bold text-slate-900 ${compact ? "text-lg" : "text-xl"}`}>
+            {program.title}
+          </h3>
+          <p className="mt-3 text-sm text-slate-600">{program.target}</p>
+          {!compact ? (
+            <>
+              <p className="mt-2 text-sm text-slate-600">{program.duration}</p>
+              <p className="mt-2 text-sm text-slate-700">{program.benefit}</p>
+            </>
+          ) : null}
+          <p className="mt-3 text-sm font-bold text-sky-700">
+            Biaya: {getPackageCost(program.code)}
+          </p>
+          <div className={`mt-5 flex gap-2 ${compact ? "flex-row" : "flex-col sm:flex-row"}`}>
+            <button
+              type="button"
+              onClick={openWhatsApp}
+              className={`hover-rise rounded-xl border border-sky-200 px-4 py-2 text-sm font-semibold text-sky-700 hover:bg-sky-50 ${compact ? "flex-1" : "w-full sm:w-auto"}`}
+            >
+              {compact ? "Tanya" : "Tanya via WhatsApp"}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectPackage(program.code)}
+              className={`hover-rise rounded-xl px-4 py-2 text-sm font-semibold text-white ${
+                compact ? "flex-1" : "w-full sm:w-auto"
+              } ${
+                selectedPackageCode === program.code
+                  ? "bg-emerald-600 hover:bg-emerald-700"
+                  : "bg-sky-600 hover:bg-sky-700"
+              }`}
+            >
+              {selectedPackageCode === program.code
+                ? "Paket Terpilih"
+                : userSession
+                ? compact
+                  ? "Pilih"
+                  : "Pilih Paket"
+                : compact
+                ? "Login"
+                : "Login untuk Pilih"}
+            </button>
+          </div>
+        </div>
+      </article>
+    );
+  }
+
   return (
-    <div className="min-h-screen premium-homepage pb-28 sm:pb-24 md:pb-0">
+    <div className="min-h-screen premium-homepage pb-36 md:pb-0">
       <header className="app-header sticky top-0 z-40 border-b border-sky-100 bg-white/90 backdrop-blur">
         <div className="section-shell grid grid-cols-[auto_1fr_auto] items-center gap-3 py-4">
           <a
@@ -747,6 +815,13 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
               onMouseLeave={handleNavMouseLeave}
             >
               <span aria-hidden="true" className="nav-cursor-glow" />
+              <a
+                href="#home"
+                onClick={(event) => scrollToSection(event, "home")}
+                className={getNavLinkClass("home")}
+              >
+                Home
+              </a>
               <a
                 href="#tentang"
                 onClick={(event) => scrollToSection(event, "tentang")}
@@ -889,6 +964,13 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
         >
           <nav className="section-shell mobile-nav-inner py-2">
             <a
+              href="#home"
+              onClick={(event) => handleMobileSectionLink(event, "home")}
+              className={getNavLinkClass("home")}
+            >
+              Home
+            </a>
+            <a
               href="#tentang"
               onClick={(event) => handleMobileSectionLink(event, "tentang")}
               className={getNavLinkClass("tentang")}
@@ -966,11 +1048,11 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
           <div className="absolute -left-20 top-16 h-52 w-52 rounded-full bg-sky-300/20 blur-2xl" />
           <div className="absolute -right-14 bottom-14 h-64 w-64 rounded-full bg-sky-300/20 blur-2xl" />
           <div className="section-shell section-space relative grid items-center gap-12 lg:grid-cols-2">
-            <div>
+            <div className="hero-copy">
               <p className="mb-4 inline-flex rounded-full bg-white/15 px-4 py-1 text-xs font-semibold uppercase tracking-wider text-sky-100">
                 Pendidikan Non-Formal Terakreditasi A
               </p>
-              <h1 className="font-heading text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
+              <h1 className="hero-title font-heading text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
                 PKBM Ristek Nusantara Jaya
                 <span className="block text-sky-200">Cabang Pekayon</span>
               </h1>
@@ -1000,7 +1082,7 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="hero-highlights grid gap-4 sm:grid-cols-2">
               <div className="hero-info-card rounded-2xl bg-white/10 p-5 backdrop-blur">
                 <h3 className="font-heading text-lg font-bold">Paket A, B, C</h3>
                 <p className="mt-2 text-sm text-sky-100">
@@ -1013,7 +1095,7 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                   Akses mudah, bisa datang langsung atau janji via WhatsApp.
                 </p>
               </div>
-              <div className="hero-info-card rounded-2xl bg-white/10 p-5 backdrop-blur sm:col-span-2">
+              <div className="hero-info-card hero-info-card--wide rounded-2xl bg-white/10 p-5 backdrop-blur sm:col-span-2">
                 <h3 className="font-heading text-lg font-bold">Akreditasi A</h3>
                 <p className="mt-2 text-sm text-sky-100">
                   Kredibel, resmi, dan didukung sistem pembelajaran yang jelas.
@@ -1036,11 +1118,11 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
 
         <section id="tentang" data-scroll-section className="scroll-reveal-section section-space section-surface-base">
           <div className="section-shell grid gap-10 lg:grid-cols-2">
-            <div>
+            <div className="section-copy">
               <p className="text-sm font-bold uppercase tracking-wider text-sky-600">
                 Tentang PKBM
               </p>
-              <h2 className="mt-3 font-heading text-3xl font-bold text-slate-900">
+              <h2 className="section-title mt-3 font-heading text-3xl font-bold text-slate-900">
                 Kredibel, Ramah, dan Terbukti Membantu Banyak Siswa
               </h2>
               <p className="mt-5 text-slate-600">
@@ -1070,11 +1152,11 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
 
         <section id="program" data-scroll-section className="scroll-reveal-section section-space section-surface-alt">
           <div className="section-shell">
-            <div className="max-w-2xl">
+            <div className="section-intro max-w-2xl">
               <p className="text-sm font-bold uppercase tracking-wider text-sky-600">
                 Program Pendidikan
               </p>
-              <h2 className="mt-3 font-heading text-3xl font-bold text-slate-900">
+              <h2 className="section-title mt-3 font-heading text-3xl font-bold text-slate-900">
                 Pilih Program Sesuai Kebutuhan Anda
               </h2>
               <p className="mt-3 text-slate-600">
@@ -1082,72 +1164,28 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                 salah satu paket sebagai langkah wajib sebelum mengisi data diri.
               </p>
             </div>
-            <div className="mt-10 grid gap-6 md:grid-cols-3">
-              {programs.map((program) => (
-                <article
-                  key={program.code}
-                  className="hover-rise premium-program-card overflow-hidden rounded-3xl border border-sky-100 bg-white shadow-card"
-                >
-                  <div className="relative h-44 w-full">
-                    <img
-                      src={program.image}
-                      alt={program.title}
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                    />
-                    <div className="absolute inset-0 bg-sky-900/25" />
-                  </div>
-                  <div className="p-6">
-                    <p className="text-xs font-bold uppercase tracking-wider text-sky-500">
-                    Paket {program.code}
-                    </p>
-                    <h3 className="mt-3 font-heading text-xl font-bold text-slate-900">
-                      {program.title}
-                    </h3>
-                    <p className="mt-3 text-sm text-slate-600">{program.target}</p>
-                    <p className="mt-2 text-sm text-slate-600">{program.duration}</p>
-                    <p className="mt-2 text-sm text-slate-700">{program.benefit}</p>
-                    <p className="mt-3 text-sm font-bold text-sky-700">
-                      Biaya: {getPackageCost(program.code)}
-                    </p>
-                    <div className="mt-5 flex gap-2">
-                      <button
-                        type="button"
-                        onClick={openWhatsApp}
-                        className="hover-rise rounded-xl border border-sky-200 px-4 py-2 text-sm font-semibold text-sky-700 hover:bg-sky-50"
-                      >
-                        Tanya via WhatsApp
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleSelectPackage(program.code)}
-                        className={`hover-rise rounded-xl px-4 py-2 text-sm font-semibold text-white ${
-                          selectedPackageCode === program.code
-                            ? "bg-emerald-600 hover:bg-emerald-700"
-                            : "bg-sky-600 hover:bg-sky-700"
-                        }`}
-                      >
-                        {selectedPackageCode === program.code
-                          ? "Paket Terpilih"
-                          : userSession
-                          ? "Pilih Paket"
-                          : "Login untuk Pilih"}
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              ))}
+            <div className="mt-7 md:hidden">
+              <div className="mobile-program-grid space-y-3">
+                {programs.map((program) =>
+                  renderProgramCard(program, {
+                    compact: true
+                  })
+                )}
+              </div>
+            </div>
+            <div className="mt-10 hidden gap-6 md:grid md:grid-cols-3">
+              {programs.map((program) => renderProgramCard(program))}
             </div>
           </div>
         </section>
 
         <section id="lokasi" data-scroll-section className="scroll-reveal-section section-space section-surface-base">
           <div className="section-shell grid gap-8 lg:grid-cols-2">
-            <div>
+            <div className="section-copy">
               <p className="text-sm font-bold uppercase tracking-wider text-sky-600">
                 Lokasi & Jadwal
               </p>
-              <h2 className="mt-3 font-heading text-3xl font-bold text-slate-900">
+              <h2 className="section-title mt-3 font-heading text-3xl font-bold text-slate-900">
                 Cabang Pekayon
               </h2>
               <p className="mt-5 text-slate-600">
@@ -1167,7 +1205,7 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
               <iframe
                 title="Lokasi PKBM Pekayon"
                 src="https://www.google.com/maps?q=Pekayon+Jaya+Bekasi&output=embed"
-                className="h-full min-h-80 w-full"
+                className="h-full min-h-[260px] w-full sm:min-h-80"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
               />
@@ -1180,7 +1218,7 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
             <p className="text-sm font-bold uppercase tracking-wider text-sky-200">
               Kontak Cepat
             </p>
-            <h2 className="mt-3 font-heading text-3xl font-bold">
+            <h2 className="section-title mt-3 font-heading text-3xl font-bold">
               Konsultasi via WhatsApp
             </h2>
             <p className="mt-4 max-w-2xl text-sky-100">
@@ -1208,11 +1246,11 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
           className="scroll-reveal-section section-space section-space-merge-after section-surface-alt"
         >
           <div className="section-shell">
-            <div className="max-w-3xl">
+            <div className="section-intro max-w-3xl">
               <p className="text-sm font-bold uppercase tracking-wider text-sky-600">
                 Pendaftaran Online
               </p>
-              <h2 className="mt-3 font-heading text-3xl font-bold text-slate-900">
+              <h2 className="section-title mt-3 font-heading text-3xl font-bold text-slate-900">
                 Alur Pendaftaran Mudah dan Jelas
               </h2>
               <p className="mt-4 text-slate-600">
@@ -1287,7 +1325,7 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                     <p className="mt-3 text-sm text-sky-100">
                       {selectedProgramMeta?.benefit || "-"}
                     </p>
-                    <div className="premium-registration-photo relative mt-4 overflow-hidden rounded-2xl border border-white/25 bg-white/10">
+                    <div className="premium-registration-photo relative mt-4 hidden overflow-hidden rounded-2xl border border-white/25 bg-white/10 sm:block">
                       <img
                         src={registrationSideImage}
                         alt="Ilustrasi pendaftaran PKBM"
@@ -1304,7 +1342,7 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                         setForm((prev) => ({ ...prev, program: "" }));
                         smoothScrollToSection("program");
                       }}
-                      className="mt-5 rounded-xl border border-white/50 bg-white/15 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/25"
+                      className="mt-5 w-full rounded-xl border border-white/50 bg-white/15 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/25 sm:w-auto"
                     >
                       Ganti Paket
                     </button>
@@ -1479,10 +1517,10 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                           </p>
                         ) : null}
 
-                        <div className="mt-4 flex flex-wrap gap-2.5">
+                        <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
                           <button
                             type="submit"
-                            className="hover-rise rounded-xl bg-sky-600 px-5 py-2.5 font-semibold text-white transition hover:bg-sky-700"
+                            className="hover-rise w-full rounded-xl bg-sky-600 px-5 py-2.5 font-semibold text-white transition hover:bg-sky-700 sm:w-auto"
                           >
                             Lanjut ke Review
                           </button>
@@ -1521,14 +1559,14 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                           <p>Waktu submit: {registrationReceipt.submittedAt}</p>
                         </div>
 
-                        <div className="mt-4 flex flex-wrap gap-2.5">
+                        <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
                           <button
                             type="button"
                             onClick={(event) => {
                               event.preventDefault();
                               handleBackToRegistrationForm();
                             }}
-                            className="rounded-xl border border-sky-200 bg-white px-5 py-2.5 font-semibold text-sky-700 transition hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="w-full rounded-xl border border-sky-200 bg-white px-5 py-2.5 font-semibold text-sky-700 transition hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                           >
                             Kembali ke Pendaftaran
                           </button>
@@ -1590,7 +1628,7 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                           </p>
                         ) : null}
 
-                        <div className="mt-4 flex flex-wrap gap-2.5">
+                        <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
                           <button
                             type="button"
                             onClick={(event) => {
@@ -1598,14 +1636,14 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                               handleBackToRegistrationForm();
                             }}
                             disabled={submitState.loading}
-                            className="rounded-xl border border-sky-200 bg-white px-5 py-2.5 font-semibold text-sky-700 transition hover:bg-sky-50"
+                            className="w-full rounded-xl border border-sky-200 bg-white px-5 py-2.5 font-semibold text-sky-700 transition hover:bg-sky-50 sm:w-auto"
                           >
                             Kembali Edit
                           </button>
                           <button
                             type="submit"
                             disabled={submitState.loading}
-                            className="hover-rise inline-flex items-center gap-2 rounded-xl bg-sky-600 px-5 py-2.5 font-semibold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-70"
+                            className="hover-rise inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 px-5 py-2.5 font-semibold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-70 sm:w-auto"
                           >
                             {submitState.loading ? (
                               <>
@@ -1635,10 +1673,46 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
             <p className="text-sm font-bold uppercase tracking-wider text-sky-600">
               Informasi Pembayaran
             </p>
-            <h2 className="mt-3 font-heading text-3xl font-bold text-slate-900">
+            <h2 className="section-title mt-3 font-heading text-3xl font-bold text-slate-900">
               Transparan dan Mudah
             </h2>
-            <div className="mt-8 grid gap-6 lg:grid-cols-2">
+            <div className="mt-7 md:hidden">
+              <div className="space-y-3">
+                <div className="mobile-section-card premium-surface-card rounded-3xl border border-sky-100 bg-white p-6">
+                  <h3 className="font-heading text-xl font-bold text-slate-900">
+                    Estimasi Biaya per Paket
+                  </h3>
+                  <div className="mt-4 space-y-3">
+                    {feeList.map((item) => (
+                      <div
+                        key={item.program}
+                        className="flex flex-col gap-1.5 rounded-xl bg-slate-50 px-4 py-3"
+                      >
+                        <span className="font-semibold text-slate-700">{item.program}</span>
+                        <span className="font-bold text-sky-700">{item.cost}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="mobile-section-card premium-surface-card rounded-3xl border border-sky-100 bg-white p-6">
+                  <h3 className="font-heading text-xl font-bold text-slate-900">
+                    Metode & Alur
+                  </h3>
+                  <p className="mt-3 text-slate-600">
+                    Transfer bank dan e-wallet sesuai arahan admin.
+                  </p>
+                  <div className="mt-4 space-y-2 text-slate-700">
+                    <p>1. Login atau register akun pengguna.</p>
+                    <p>2. Pilih Paket A, B, atau C.</p>
+                    <p>3. Isi data lalu lanjut review.</p>
+                    <p>4. Kirim pendaftaran setelah yakin.</p>
+                    <p>5. Admin menghubungi Anda.</p>
+                    <p>6. Bayar sesuai instruksi resmi admin.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="payment-grid mt-8 hidden gap-6 md:grid lg:grid-cols-2">
               <div className="premium-surface-card rounded-3xl border border-sky-100 bg-white p-6">
                 <h3 className="font-heading text-xl font-bold text-slate-900">
                   Estimasi Biaya per Paket
@@ -1647,7 +1721,7 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                   {feeList.map((item) => (
                     <div
                       key={item.program}
-                      className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3"
+                      className="flex flex-col gap-1.5 rounded-xl bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
                     >
                       <span className="font-semibold text-slate-700">{item.program}</span>
                       <span className="font-bold text-sky-700">{item.cost}</span>

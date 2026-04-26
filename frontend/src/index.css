@@ -284,7 +284,7 @@ body {
 }
 
 .mobile-nav-panel.is-open {
-  max-height: 240px;
+  max-height: 360px;
   opacity: 1;
   pointer-events: auto;
 }
@@ -309,6 +309,24 @@ body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.6rem;
+}
+
+.mobile-snap-row {
+  display: flex;
+  gap: 0.9rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 0.1rem 0.1rem 0.5rem;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.mobile-snap-row::-webkit-scrollbar {
+  display: none;
+}
+
+.mobile-snap-card {
+  scroll-snap-align: start;
 }
 
 .mobile-quick-actions {
@@ -628,7 +646,7 @@ body {
 
 @media (max-width: 767px) {
   :root {
-    --section-space: 4rem;
+    --section-space: 3.8rem;
   }
 
   [data-scroll-section] {
@@ -639,12 +657,70 @@ body {
     @apply px-4;
   }
 
+  .section-title {
+    font-size: 1.72rem;
+    line-height: 1.14;
+    letter-spacing: -0.025em;
+  }
+
+  .section-intro,
+  .section-copy {
+    max-width: 100%;
+  }
+
   .hero-premium .section-shell {
     gap: 1.6rem;
   }
 
+  .hero-premium {
+    min-height: min(90svh, 760px);
+  }
+
+  .hero-premium::before {
+    inset: auto -20% -22% auto;
+    width: 72%;
+    height: 52%;
+  }
+
+  .hero-copy {
+    border: 1px solid rgba(186, 230, 253, 0.22);
+    border-radius: 1.45rem;
+    padding: 1.05rem;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      0 24px 36px -30px rgba(2, 132, 199, 0.65);
+    backdrop-filter: blur(3px);
+  }
+
+  .hero-title {
+    letter-spacing: -0.04em;
+  }
+
+  .hero-highlights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+
+  .hero-info-card--wide {
+    grid-column: 1 / -1;
+  }
+
   .hero-info-card {
-    padding: 1rem;
+    padding: 0.9rem;
+  }
+
+  .mobile-program-card,
+  .mobile-section-card {
+    min-height: 100%;
+  }
+
+  .premium-surface-card,
+  .premium-state-card,
+  .premium-map-frame,
+  .premium-program-card {
+    border-radius: 1.25rem;
   }
 
   .premium-enrollment-shell {
@@ -663,6 +739,10 @@ body {
     height: 210px;
   }
 
+  .premium-program-card .program-card-media {
+    height: 9.5rem;
+  }
+
   .premium-homepage {
     background: #f8fafc;
   }
@@ -673,8 +753,47 @@ body {
     padding-bottom: 0.65rem;
   }
 
+  .mobile-quick-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .mobile-quick-actions {
+    left: 0.85rem;
+    right: 0.85rem;
+    bottom: max(0.85rem, env(safe-area-inset-bottom));
+    padding: 0.5rem;
+    border-radius: 1.15rem;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(248, 250, 252, 0.94));
+    box-shadow:
+      0 24px 40px -30px rgba(15, 23, 42, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  .mobile-quick-actions button {
+    border-radius: 0.95rem;
+  }
+
+  .premium-state-card h3 {
+    font-size: 1.5rem;
+    line-height: 1.15;
+  }
+
+  .premium-state-card p,
+  .section-copy p,
+  .section-intro p {
+    line-height: 1.6;
+  }
+
   .auth-form-title {
     font-size: 2rem;
+  }
+
+  .auth-form-side {
+    align-items: flex-start;
+    margin-top: -2.1rem;
+    position: relative;
+    z-index: 2;
   }
 
   .premium-admin-shell {
@@ -686,7 +805,7 @@ body {
 
 @media (max-width: 480px) {
   :root {
-    --section-space: 3.35rem;
+    --section-space: 3.2rem;
   }
 
   [data-scroll-section] {
@@ -702,29 +821,102 @@ body {
   }
 
   .mobile-quick-actions {
-    left: 0.6rem;
-    right: 0.6rem;
+    left: 0.65rem;
+    right: 0.65rem;
     grid-template-columns: 1fr;
-    gap: 0.45rem;
-    padding: 0.4rem;
-    border-radius: 0.9rem;
+    gap: 0.5rem;
+    padding: 0.45rem;
+    border-radius: 1rem;
   }
 
   .hero-premium .section-shell {
-    gap: 1.25rem;
+    gap: 1rem;
+  }
+
+  .hero-premium {
+    min-height: auto;
+    background-position: 58% center !important;
+  }
+
+  .hero-copy {
+    padding: 0.88rem 0.9rem 0.95rem;
+    border-radius: 1.25rem;
   }
 
   .hero-premium h1 {
-    font-size: 1.95rem;
-    line-height: 1.12;
+    font-size: 1.78rem;
+    line-height: 1.08;
   }
 
   .hero-premium p {
-    font-size: 0.95rem;
+    font-size: 0.92rem;
   }
 
-  .premium-program-card .p-5 {
-    padding: 1rem;
+  .section-title {
+    font-size: 1.54rem;
+    line-height: 1.16;
+  }
+
+  .section-intro {
+    text-align: left;
+  }
+
+  .hero-info-card {
+    padding: 0.82rem;
+    border-radius: 1rem;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.08));
+  }
+
+  .hero-info-card h3 {
+    font-size: 1.02rem;
+    line-height: 1.2;
+  }
+
+  .hero-info-card p {
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+
+  .premium-program-card .p-6 {
+    padding: 0.88rem 0.88rem 0.95rem;
+  }
+
+  .premium-program-card h3 {
+    font-size: 1rem;
+    line-height: 1.28;
+  }
+
+  .premium-program-card p {
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .premium-program-card button,
+  .premium-state-card button,
+  .premium-enrollment-form button,
+  .premium-payment button {
+    min-height: 44px;
+  }
+
+  .premium-surface-card,
+  .premium-state-card {
+    padding: 0.92rem 0.88rem;
+  }
+
+  .premium-map-frame iframe {
+    min-height: 240px;
+  }
+
+  .payment-grid {
+    gap: 0.85rem;
+  }
+
+  .consultation-band .section-shell {
+    border-radius: 1.45rem;
+    padding: 1.2rem 1rem;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
 
   .premium-enrollment-form input,
@@ -733,34 +925,64 @@ body {
     font-size: 16px;
   }
 
+  .premium-enrollment-aside h3 {
+    font-size: 1.35rem;
+  }
+
+  .premium-review-box,
+  .premium-enrollment-form .bg-sky-900,
+  .premium-enrollment-form .bg-white {
+    word-break: break-word;
+  }
+
+  .premium-enrollment-form {
+    border-top: 1px solid rgba(186, 230, 253, 0.8);
+  }
+
+  .premium-enrollment-shell {
+    margin-top: 1rem;
+  }
+
+  .premium-state-card h3 {
+    font-size: 1.34rem;
+    line-height: 1.16;
+  }
+
+  .premium-state-card p {
+    font-size: 0.95rem;
+  }
+
   .auth-hero-panel {
-    min-height: 32vh;
-    padding: 1rem;
+    min-height: 24vh;
+    padding: 1rem 1rem 3.25rem;
   }
 
   .auth-title {
-    font-size: 1.9rem;
+    font-size: 1.85rem;
+    line-height: 1.08;
   }
 
   .auth-hero-photo-wrap {
-    margin-top: 1rem;
-    padding: 0.9rem;
+    display: none;
   }
 
   .auth-form-side {
-    padding: 0.95rem;
+    padding: 0 0.95rem 0.95rem;
   }
 
   .auth-form-card {
     max-height: none;
     min-height: auto;
-    border-radius: 1rem;
-    padding: 1rem;
+    border-radius: 1.35rem;
+    padding: 1.05rem;
+    box-shadow:
+      0 28px 44px -34px rgba(15, 23, 42, 0.42),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
   }
 
   .auth-form-title {
-    margin-bottom: 0.8rem;
-    font-size: 1.85rem;
+    margin-bottom: 0.9rem;
+    font-size: 1.72rem;
   }
 
   .auth-mode-switch {
@@ -768,6 +990,13 @@ body {
     width: 100%;
     display: grid;
     grid-template-columns: 1fr 1fr;
+  }
+
+  .auth-form-card input,
+  .auth-form-card select,
+  .auth-form-card textarea,
+  .auth-form-card button[type="submit"] {
+    min-height: 50px;
   }
 }
 
@@ -777,7 +1006,15 @@ body {
   }
 
   .hero-premium h1 {
-    font-size: 1.72rem;
+    font-size: 1.62rem;
+  }
+
+  .hero-premium p {
+    font-size: 0.89rem;
+  }
+
+  .section-title {
+    font-size: 1.42rem;
   }
 
   .mobile-nav-inner .nav-link {
