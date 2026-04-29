@@ -56,6 +56,8 @@ const educationOptions = [
   "Lainnya"
 ];
 
+const academicYearOptions = ["2026/2027", "2027/2028"];
+
 const NAV_SECTION_IDS = new Set([
   "home",
   "tentang",
@@ -515,8 +517,8 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
     if (!values.fullName || !values.email || !values.phone) {
       return "Lengkapi nama, email, dan nomor telp.";
     }
-    if (!values.lastEducation || !values.birthDate || !values.address) {
-      return "Lengkapi pendidikan terakhir, tanggal lahir, dan alamat.";
+    if (!values.lastEducation || !values.birthDate || !values.supportingData || !values.address) {
+      return "Lengkapi pendidikan terakhir, tanggal lahir, tahun ajaran, dan alamat.";
     }
     return "";
   }
@@ -1465,6 +1467,30 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
 
                           <div>
                             <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                              Tahun Ajaran
+                            </label>
+                            <select
+                              required
+                              value={form.supportingData}
+                              onChange={(event) =>
+                                setForm((prev) => ({
+                                  ...prev,
+                                  supportingData: event.target.value
+                                }))
+                              }
+                              className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-slate-800 outline-none ring-sky-300 focus:ring"
+                            >
+                              <option value="">Pilih tahun ajaran</option>
+                              {academicYearOptions.map((item) => (
+                                <option key={item} value={item}>
+                                  {item}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="mb-1.5 block text-sm font-semibold text-slate-700">
                               Alamat
                             </label>
                             <textarea
@@ -1476,24 +1502,6 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                               }
                               className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-slate-800 outline-none ring-sky-300 focus:ring"
                               placeholder="Alamat lengkap domisili"
-                            />
-                          </div>
-
-                          <div>
-                            <label className="mb-1.5 block text-sm font-semibold text-slate-700">
-                              Data Pendukung (Opsional)
-                            </label>
-                            <textarea
-                              rows={2}
-                              value={form.supportingData}
-                              onChange={(event) =>
-                                setForm((prev) => ({
-                                  ...prev,
-                                  supportingData: event.target.value
-                                }))
-                              }
-                              className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-slate-800 outline-none ring-sky-300 focus:ring"
-                              placeholder="Contoh: pekerjaan, kebutuhan jadwal, atau catatan lain"
                             />
                           </div>
                         </div>
@@ -1554,8 +1562,8 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                           <p>Program: {registrationReceipt.program}</p>
                           <p>Pendidikan Terakhir: {registrationReceipt.lastEducation}</p>
                           <p>Tanggal Lahir: {registrationReceipt.birthDate}</p>
+                          <p>Tahun Ajaran: {registrationReceipt.supportingData}</p>
                           <p>Alamat: {registrationReceipt.address}</p>
-                          <p>Data Pendukung: {registrationReceipt.supportingData}</p>
                           <p>Waktu submit: {registrationReceipt.submittedAt}</p>
                         </div>
 
@@ -1605,14 +1613,14 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                             {form.birthDate}
                           </p>
                           <p>
-                            <span className="font-semibold text-slate-900">Alamat:</span>{" "}
-                            {form.address}
-                          </p>
-                          <p>
                             <span className="font-semibold text-slate-900">
-                              Data Pendukung:
+                              Tahun Ajaran:
                             </span>{" "}
                             {form.supportingData || "-"}
+                          </p>
+                          <p>
+                            <span className="font-semibold text-slate-900">Alamat:</span>{" "}
+                            {form.address}
                           </p>
                         </div>
 

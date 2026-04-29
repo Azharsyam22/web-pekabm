@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
@@ -239,12 +239,15 @@ export default function AdminPanel({ onNavigate }) {
   });
   const [loadingLogin, setLoadingLogin] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
+  const [loadingSpreadsheetSync, setLoadingSpreadsheetSync] = useState(false);
   const [loadingActionId, setLoadingActionId] = useState("");
   const [search, setSearch] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [registrations, setRegistrations] = useState([]);
   const [statusTarget, setStatusTarget] = useState(null);
+  const [pendingNoteOption, setPendingNoteOption] = useState("belum di proses");
+  const [pendingCustomNote, setPendingCustomNote] = useState("");
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [spreadsheetMeta, setSpreadsheetMeta] = useState({
     enabled: false,
@@ -396,7 +399,44 @@ export default function AdminPanel({ onNavigate }) {
     setSuccessMessage("Logout berhasil.");
   }
 
-  async function handleUpdateStatus(id, status) {
+  async function handleSyncSpreadsheetNow() {
+    if (!authToken || loadingSpreadsheetSync) {
+      return;
+    }
+
+    setLoadingSpreadsheetSync(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+
+    try {
+      const { response, result } = await fetchJsonWithTimeout(
+        `${API_BASE_URL}/admin/spreadsheet/sync`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${authToken}`
+          }
+        },
+        Math.max(API_TIMEOUT_MS, 20000)
+      );
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Sinkron spreadsheet gagal.");
+      }
+
+      setSuccessMessage(
+        result.message || "Sinkron spreadsheet berhasil dijalankan."
+      );
+      await loadRegistrations(authToken);
+      await loadSpreadsheetIntegration(authToken);
+    } catch (error) {
+      setErrorMessage(error.message || "Sinkron spreadsheet gagal.");
+    } finally {
+      setLoadingSpreadsheetSync(false);
+    }
+  }
+
+  async function handleUpdateStatus(id, status, notes = null) {
     const actionId = `${id}:${status}`;
     setLoadingActionId(actionId);
     setErrorMessage("");
@@ -411,7 +451,7 @@ export default function AdminPanel({ onNavigate }) {
             "Content-Type": "application/json",
             Authorization: `Bearer ${authToken}`
           },
-          body: JSON.stringify({ status })
+          body: JSON.stringify({ status, notes })
         }
       );
       if (!response.ok || !result.success) {
@@ -436,6 +476,11 @@ export default function AdminPanel({ onNavigate }) {
   function openStatusConfirmation(item, status) {
     if (!item?.id || !status) {
       return;
+    }
+
+    if (status === "pending") {
+      setPendingNoteOption("belum di proses");
+      setPendingCustomNote("");
     }
 
     setStatusTarget({
@@ -762,8 +807,8 @@ export default function AdminPanel({ onNavigate }) {
 
           {spreadsheetMeta.enabled ? (
             <p className="mt-3 rounded-xl bg-sky-50 px-3 py-2 text-sm text-sky-700">
-              Sinkron spreadsheet aktif otomatis. Data baru, perubahan status, dan
-              penghapusan di Admin Panel langsung diperbarui ke spreadsheet.
+              Sinkron spreadsheet otomatis aktif. Data baru, perubahan status, dan
+              penghapusan otomatis diperbarui ke spreadsheet tanpa perlu klik tombol.
             </p>
           ) : null}
 
@@ -818,7 +863,11 @@ export default function AdminPanel({ onNavigate }) {
                             : "bg-amber-100 text-amber-700"
                         }`}
                       >
-                        {item.status === "approved" ? "ACC" : "Pending"}
+                        {item.status === "approved"
+                          ? "ACC"
+                          : item.notes
+                          ? `Pending: ${item.notes}`
+                          : "Pending"}
                       </span>
                     </div>
                     <h3 className="mt-2 text-base font-bold text-slate-900">{item.fullName}</h3>
@@ -826,6 +875,7 @@ export default function AdminPanel({ onNavigate }) {
                       <p>Email: {item.email}</p>
                       <p>Telp: {item.phone}</p>
                       <p>Program: {toProgramLabel(item.program)}</p>
+                      <p>T. Ajaran: {item.supportingData || "-"}</p>
                       <p>Waktu: {formatDate(item.createdAt)}</p>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-1.5">
@@ -887,6 +937,7 @@ export default function AdminPanel({ onNavigate }) {
                   <th className="px-3 py-3 font-semibold">Email</th>
                   <th className="px-3 py-3 font-semibold">Telp</th>
                   <th className="px-3 py-3 font-semibold">Program</th>
+                  <th className="px-3 py-3 font-semibold">Tahun Ajaran</th>
                   <th className="px-3 py-3 font-semibold">Status</th>
                   <th className="px-3 py-3 font-semibold">Waktu</th>
                   <th className="px-3 py-3 font-semibold">Aksi</th>
@@ -912,6 +963,7 @@ export default function AdminPanel({ onNavigate }) {
                       <td className="px-3 py-3">{item.email}</td>
                       <td className="px-3 py-3 whitespace-nowrap">{item.phone}</td>
                       <td className="px-3 py-3 whitespace-nowrap">{toProgramLabel(item.program)}</td>
+                      <td className="px-3 py-3 whitespace-nowrap">{item.supportingData || "-"}</td>
                       <td className="px-3 py-3">
                         <span
                           className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${
@@ -920,7 +972,11 @@ export default function AdminPanel({ onNavigate }) {
                               : "bg-amber-100 text-amber-700"
                           }`}
                         >
-                          {item.status === "approved" ? "ACC" : "Pending"}
+                          {item.status === "approved"
+                            ? "ACC"
+                            : item.notes
+                            ? `Pending: ${item.notes}`
+                            : "Pending"}
                         </span>
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap">
@@ -1017,6 +1073,32 @@ export default function AdminPanel({ onNavigate }) {
               Pastikan status yang dipilih sudah sesuai.
             </p>
 
+            {statusTarget.status === "pending" && (
+              <div className="mt-4 rounded-xl bg-slate-50 p-3">
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  Catatan Pending (Opsional)
+                </label>
+                <select
+                  value={pendingNoteOption}
+                  onChange={(e) => setPendingNoteOption(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
+                >
+                  <option value="belum di proses">Belum di proses</option>
+                  <option value="administrasi belum lengkap">Administrasi belum lengkap</option>
+                  <option value="lainnya">Lainnya (Ketik sendiri)</option>
+                </select>
+                {pendingNoteOption === "lainnya" && (
+                  <input
+                    type="text"
+                    value={pendingCustomNote}
+                    onChange={(e) => setPendingCustomNote(e.target.value)}
+                    placeholder="Tulis catatan..."
+                    className="mt-3 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
+                  />
+                )}
+              </div>
+            )}
+
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button
                 type="button"
@@ -1031,9 +1113,14 @@ export default function AdminPanel({ onNavigate }) {
               <button
                 type="button"
                 onClick={async () => {
+                  let finalNote = null;
+                  if (statusTarget.status === "pending") {
+                    finalNote = pendingNoteOption === "lainnya" ? pendingCustomNote : pendingNoteOption;
+                  }
                   const success = await handleUpdateStatus(
                     statusTarget.id,
-                    statusTarget.status
+                    statusTarget.status,
+                    finalNote
                   );
                   if (success) {
                     setStatusTarget((current) =>

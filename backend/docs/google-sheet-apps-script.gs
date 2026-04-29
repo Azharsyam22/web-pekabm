@@ -113,7 +113,7 @@ function doPost(e) {
 
     if (columns.length > 0) {
       // Lebar kolom agar tampilan rapih dan konsisten
-      const widths = [70, 180, 220, 250, 160, 120, 180, 130, 250, 220, 220, 110, 170];
+      const widths = [70, 180, 220, 250, 160, 120, 180, 130, 250, 140, 220, 110, 170];
       for (var col = 1; col <= columns.length; col++) {
         const width = widths[col - 1] || 150;
         sheet.setColumnWidth(col, width);

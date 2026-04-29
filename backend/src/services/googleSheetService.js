@@ -119,10 +119,10 @@ function buildSheetRows(rows) {
       program: toProgramLabel(row.program),
       lastEducation: row.lastEducation || "-",
       birthDate: formatDateOnlyForSheet(row.birthDate),
-      address: row.address || "-",
-      supportingData: row.supportingData || "-",
+      address: row.supportingData || "-",
+      supportingData: row.address || "-",
       accountEmail: row.accountEmail || "-",
-      status: toStatusLabel(row.status),
+      status: row.status === "pending" && row.notes ? `Pending: ${row.notes}` : toStatusLabel(row.status),
       createdAt: formatDateForSheet(createdAtDate)
     };
   });
@@ -138,8 +138,8 @@ function getColumns() {
     "Program",
     "Pendidikan Terakhir",
     "Tanggal Lahir",
+    "Tahun Ajaran",
     "Alamat",
-    "Data Pendukung",
     "Akun Login",
     "Status",
     "Waktu Daftar"
@@ -178,6 +178,7 @@ export async function loadRegistrationsForSheet(pool) {
       supporting_data AS supportingData,
       account_email AS accountEmail,
       status,
+      notes,
       created_at AS createdAt
     FROM registrations
     ORDER BY created_at DESC`

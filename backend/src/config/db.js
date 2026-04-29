@@ -63,6 +63,15 @@ export async function ensureRegistrationSchema() {
     );
   }
 
+  const [notesColumnRows] = await pool.query(
+    "SHOW COLUMNS FROM registrations LIKE 'notes'"
+  );
+  if (!notesColumnRows.length) {
+    await pool.query(
+      "ALTER TABLE registrations ADD COLUMN notes TEXT NULL AFTER status"
+    );
+  }
+
   const [lastEducationColumnRows] = await pool.query(
     "SHOW COLUMNS FROM registrations LIKE 'last_education'"
   );

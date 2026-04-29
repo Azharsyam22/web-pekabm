@@ -12,6 +12,7 @@ import {
 
 const allowedPackages = new Set(["A", "B", "C"]);
 const allowedStatuses = new Set(["pending", "approved"]);
+const allowedAcademicYears = new Set(["2026/2027", "2027/2028"]);
 let spreadsheetSyncQueue = Promise.resolve();
 
 function buildRegistrationTicketNumber(id) {
@@ -131,11 +132,20 @@ export async function createRegistration(req, res) {
       supportingData
     } = req.body;
 
-    if (!fullName || !email || !phone || !program || !lastEducation || !birthDate || !address) {
+    if (
+      !fullName ||
+      !email ||
+      !phone ||
+      !program ||
+      !lastEducation ||
+      !birthDate ||
+      !supportingData ||
+      !address
+    ) {
       return res.status(400).json({
         success: false,
         message:
-          "Nama, email, nomor telp, pilihan paket, pendidikan terakhir, tanggal lahir, dan alamat wajib diisi."
+          "Nama, email, nomor telp, pilihan paket, pendidikan terakhir, tanggal lahir, tahun ajaran, dan alamat wajib diisi."
       });
     }
 
@@ -185,6 +195,13 @@ export async function createRegistration(req, res) {
       return res.status(400).json({
         success: false,
         message: "Pendidikan terakhir wajib diisi."
+      });
+    }
+
+    if (!allowedAcademicYears.has(sanitizedSupportingData)) {
+      return res.status(400).json({
+        success: false,
+        message: "Tahun ajaran hanya boleh 2026/2027 atau 2027/2028."
       });
     }
 
@@ -331,6 +348,7 @@ export async function listRegistrations(_req, res) {
         supporting_data AS supportingData,
         account_email AS accountEmail,
         status,
+        notes,
         created_at AS createdAt
        FROM registrations
        ORDER BY created_at DESC`
@@ -349,29 +367,30 @@ export async function listRegistrations(_req, res) {
   }
 }
 
-export async function updateRegistrationStatus(req, res) {
-  try {
-    const id = Number(req.params.id);
-    const status = normalizeStatus(req.body?.status);
+  export async function updateRegistrationStatus(req, res) {
+    try {
+      const id = Number(req.params.id);
+      const status = normalizeStatus(req.body?.status);
+      const notes = req.body?.notes ? String(req.body.notes).trim() : null;
 
-    if (!Number.isInteger(id) || id <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: "ID pendaftaran tidak valid."
-      });
-    }
+      if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: "ID pendaftaran tidak valid."
+        });
+      }
 
-    if (!allowedStatuses.has(status)) {
-      return res.status(400).json({
-        success: false,
-        message: "Status hanya boleh pending atau approved."
-      });
-    }
+      if (!allowedStatuses.has(status)) {
+        return res.status(400).json({
+          success: false,
+          message: "Status hanya boleh pending atau approved."
+        });
+      }
 
-    const [result] = await pool.execute(
-      "UPDATE registrations SET status = ? WHERE id = ?",
-      [status, id]
-    );
+      const [result] = await pool.execute(
+        "UPDATE registrations SET status = ?, notes = ? WHERE id = ?",
+        [status, notes, id]
+      );
 
     if (result.affectedRows === 0) {
       return res.status(404).json({
@@ -384,12 +403,13 @@ export async function updateRegistrationStatus(req, res) {
 
     return res.json({
       success: true,
-      message: "Status pendaftaran berhasil diperbarui.",
-      data: {
-        id,
-        status,
-        ...buildQueuedGoogleSheetStatus()
-      }
+        message: "Status pendaftaran berhasil diperbarui.",
+        data: {
+          id,
+          status,
+          notes,
+          ...buildQueuedGoogleSheetStatus()
+        }
     });
   } catch (error) {
     return res.status(500).json({
