@@ -174,6 +174,48 @@ export async function loginUser(payload) {
   };
 }
 
+export async function loginWithGoogle(credential) {
+  if (!credential) {
+    return {
+      success: false,
+      message: "Token Google tidak ditemukan."
+    };
+  }
+
+  const { response, result } = await fetchJsonWithTimeout(
+    `${API_BASE_URL}/auth/google`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ credential })
+    }
+  );
+
+  if (!response.ok || !result.success) {
+    return {
+      success: false,
+      message: result?.message || "Login Google gagal. Silakan coba lagi."
+    };
+  }
+
+  const token = String(result?.data?.token || "");
+  const session = result?.data?.session || null;
+  if (!token || !session?.email) {
+    return {
+      success: false,
+      message: "Data sesi user tidak lengkap dari server."
+    };
+  }
+
+  persistSessionData(token, session);
+  return {
+    success: true,
+    session
+  };
+}
+
 export async function verifyUserSession() {
   const token = loadUserToken();
   const cachedSession = loadUserSession();

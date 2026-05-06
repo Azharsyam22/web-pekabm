@@ -8,6 +8,7 @@ import {
   loadUserSession,
   verifyUserSession
 } from "./authStorage";
+import { GoogleOAuthProvider } from '@react-oauth/google';
 import "./index.css";
 
 const ADMIN_PATH = (import.meta.env.VITE_ADMIN_PATH || "/admin").trim() || "/admin";
@@ -211,7 +212,9 @@ function RootRouter() {
 }
 
 ReactDOM.createRoot(document.getElementById("root")).render(
-  <AppErrorBoundary>
-    <RootRouter />
-  </AppErrorBoundary>
+  <GoogleOAuthProvider clientId="586257156096-mivvbjjkp7hnmdf5lb9vr62f9npm1ekp.apps.googleusercontent.com">
+    <AppErrorBoundary>
+      <RootRouter />
+    </AppErrorBoundary>
+  </GoogleOAuthProvider>
 );
