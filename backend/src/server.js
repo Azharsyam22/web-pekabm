@@ -25,7 +25,10 @@ const REQUEST_TIMEOUT_MS = Number(process.env.REQUEST_TIMEOUT_MS || 30000);
 const defaultOrigins = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
-  "http://[::1]:5173"
+  "http://[::1]:5173",
+  "http://localhost:5174",
+  "http://127.0.0.1:5174",
+  "http://[::1]:5174"
 ];
 
 function normalizeOrigin(value) {

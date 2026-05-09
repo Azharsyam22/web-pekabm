@@ -14,7 +14,10 @@ const GoogleIcon = () => (
 );
 
 export default function AuthPage({ onNavigate, onLoginSuccess }) {
-  const [mode, setMode] = useState("login");
+  const [mode, setMode] = useState(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    return searchParams.get("mode") === "register" ? "register" : "login";
+  });
   const [loginForm, setLoginForm] = useState({
     email: "",
     password: ""
@@ -437,4 +440,3 @@ export default function AuthPage({ onNavigate, onLoginSuccess }) {
     </div>
   );
 }
-

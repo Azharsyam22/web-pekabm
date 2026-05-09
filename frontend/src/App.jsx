@@ -1,6 +1,7 @@
 ﻿import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import heroBackgroundImage from "./assets/images/paket-b12365c4.webp";
+import pkbmLogoImage from "./assets/images/logo-pekabm-removebg.png";
 import paketAImage from "./assets/images/ssbis.webp";
 import paketBImage from "./assets/images/sstampakdpan.webp";
 import paketCImage from "./assets/images/sstampakdalamkelas.webp";
@@ -12,7 +13,6 @@ const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 const API_TIMEOUT_MS = Number(import.meta.env.VITE_API_TIMEOUT_MS || 12000);
 const WHATSAPP_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER || "6281234567890";
-const ADMIN_PATH = (import.meta.env.VITE_ADMIN_PATH || "/admin").trim() || "/admin";
 
 const programs = [
   {
@@ -713,7 +713,7 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
     closeMobileNav();
     if (!userSession) {
       if (onNavigate) {
-        onNavigate("/login");
+        onNavigate("/login?mode=register");
       }
       return;
     }
@@ -804,9 +804,16 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
               scrollToSection(event, "home");
               closeMobileNav();
             }}
-            className="font-heading text-base font-bold text-sky-900"
+            className="inline-flex items-center gap-1 font-heading text-lg font-extrabold text-[#20aeea]"
           >
-            PEKABM
+            <span className="relative h-10 w-16 shrink-0">
+              <img
+                src={pkbmLogoImage}
+                alt="Logo PEKABM"
+                className="absolute left-0 top-1/2 h-16 w-16 -translate-y-1/2 object-contain"
+              />
+            </span>
+            <span>PEKABM</span>
           </a>
           <div className="hidden justify-center md:flex">
             <nav
@@ -890,47 +897,16 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                 <button
                   type="button"
                   onClick={() => onNavigate && onNavigate("/login")}
-                  className="rounded-xl bg-sky-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-sky-700 sm:px-4 sm:text-sm"
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-sky-200 hover:bg-sky-50 hover:text-sky-700"
                 >
-                  <span className="sm:hidden">Masuk</span>
-                  <span className="hidden sm:inline">Login</span>
+                  Masuk
                 </button>
                 <button
                   type="button"
-                  onClick={() => onNavigate && onNavigate(ADMIN_PATH)}
-                  title="Login Admin"
-                  aria-label="Login Admin"
-                  className="hidden h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-200 hover:text-sky-700 sm:inline-flex sm:h-10 sm:w-10"
+                  onClick={() => onNavigate && onNavigate("/login?mode=register")}
+                  className="rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-700"
                 >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    className="h-[18px] w-[18px]"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M12 3.5L18.4 6.2V11.3C18.4 15.5 15.7 19.2 12 20C8.3 19.2 5.6 15.5 5.6 11.3V6.2L12 3.5Z"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M10.4 11.6V10.8C10.4 9.92 11.12 9.2 12 9.2C12.88 9.2 13.6 9.92 13.6 10.8V11.6"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                    />
-                    <rect
-                      x="9.5"
-                      y="11.6"
-                      width="5"
-                      height="4"
-                      rx="0.9"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                    />
-                  </svg>
+                  Daftar
                 </button>
               </>
             )}
@@ -1016,19 +992,19 @@ export default function App({ onNavigate, userSession, onUserLogout }) {
                   closeMobileNav();
                   onNavigate && onNavigate("/login");
                 }}
-                className="rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white"
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700"
               >
-                Login User
+                Masuk
               </button>
               <button
                 type="button"
                 onClick={() => {
                   closeMobileNav();
-                  onNavigate && onNavigate(ADMIN_PATH);
+                  onNavigate && onNavigate("/login?mode=register");
                 }}
-                className="rounded-xl border border-sky-200 bg-white px-4 py-2 text-sm font-semibold text-sky-700"
+                className="rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white shadow-sm"
               >
-                Login Admin
+                Daftar
               </button>
             </div>
           ) : null}

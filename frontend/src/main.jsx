@@ -11,14 +11,18 @@ import {
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import "./index.css";
 
-const ADMIN_PATH = (import.meta.env.VITE_ADMIN_PATH || "/admin").trim() || "/admin";
-const ADMIN_PATH_LOWER = ADMIN_PATH.toLowerCase();
+const APP_VIEW = String(import.meta.env.VITE_APP_VIEW || "").trim().toLowerCase();
+const IS_ADMIN_ONLY = APP_VIEW === "admin";
+const PUBLIC_APP_URL =
+  String(import.meta.env.VITE_PUBLIC_APP_URL || "http://localhost:5173/").trim() ||
+  "http://localhost:5173/";
 
 function toView(pathname) {
-  const normalizedPath = String(pathname || "").toLowerCase();
-  if (normalizedPath.startsWith(ADMIN_PATH_LOWER)) {
+  if (IS_ADMIN_ONLY) {
     return "admin";
   }
+
+  const normalizedPath = String(pathname || "").toLowerCase();
   if (normalizedPath.startsWith("/login")) {
     return "login";
   }
@@ -114,14 +118,17 @@ function RootRouter() {
   const handleNavigate = useCallback(
     (path) => {
       const normalizedPath = String(path || "/");
+      if (IS_ADMIN_ONLY && normalizedPath === "/") {
+        window.location.href = PUBLIC_APP_URL;
+        return;
+      }
+
       const nextPath =
-        normalizedPath === "/admin" || normalizedPath === ADMIN_PATH
-          ? ADMIN_PATH
-          : normalizedPath === "/login"
-          ? "/login"
+        normalizedPath.startsWith("/login")
+          ? normalizedPath
           : "/";
       const nextView = toView(nextPath);
-      const currentPath = window.location.pathname;
+      const currentPath = `${window.location.pathname}${window.location.search}`;
 
       if (currentPath !== nextPath) {
         window.history.pushState({}, "", nextPath);
