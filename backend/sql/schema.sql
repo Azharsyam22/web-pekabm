@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS registrations (
   supporting_data TEXT NULL,
   account_email VARCHAR(190) NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  notes TEXT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

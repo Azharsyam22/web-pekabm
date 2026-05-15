@@ -150,7 +150,7 @@ export function getGoogleSheetSyncConfig() {
   const enabledByEnv = isTrue(process.env.GOOGLE_SHEET_SYNC_ENABLED, "false");
   const webhookUrl = readEnv("GOOGLE_SHEET_WEBHOOK_URL");
   const publicUrl = readEnv("GOOGLE_SHEET_PUBLIC_URL");
-  const timeoutMs = readPositiveNumberEnv("GOOGLE_SHEET_TIMEOUT_MS", 4000);
+  const timeoutMs = readPositiveNumberEnv("GOOGLE_SHEET_TIMEOUT_MS", 15000);
   const retries = readPositiveNumberEnv("GOOGLE_SHEET_RETRIES", 1);
 
   return {

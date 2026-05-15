@@ -946,7 +946,7 @@ export default function AdminPanel({ onNavigate }) {
               <tbody>
                 {filteredRows.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-3 py-6 text-center text-slate-500">
+                    <td colSpan={9} className="px-3 py-6 text-center text-slate-500">
                       {loadingData ? "Memuat data..." : "Belum ada data pendaftar."}
                     </td>
                   </tr>

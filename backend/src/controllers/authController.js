@@ -7,9 +7,6 @@ import {
   normalizePhone,
   verifyUserPassword
 } from "../services/userAuthService.js";
-import { OAuth2Client } from "google-auth-library";
-
-const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID || "586257156096-mivvbjjkp7hnmdf5lb9vr62f9npm1ekp.apps.googleusercontent.com");
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phoneRegex = /^[0-9+\-\s()]{8,20}$/;

@@ -1,10 +1,27 @@
-import { verifyAdminToken } from "../services/adminAuthService.js";
+import {
+  isAdminAuthConfigured,
+  verifyAdminToken
+} from "../services/adminAuthService.js";
 
 export default function requireAdminAuth(req, res, next) {
-  const header = req.headers.authorization || "";
-  const [scheme, token] = header.split(" ");
+  if (!isAdminAuthConfigured()) {
+    return res.status(503).json({
+      success: false,
+      message:
+        "Konfigurasi admin belum lengkap di backend/.env. Hubungi pengelola sistem."
+    });
+  }
 
-  if (scheme !== "Bearer" || !token) {
+  const header = String(req.headers.authorization || "").trim();
+  if (!header.toLowerCase().startsWith("bearer ")) {
+    return res.status(401).json({
+      success: false,
+      message: "Akses admin ditolak. Login terlebih dahulu."
+    });
+  }
+
+  const token = header.slice(7).trim();
+  if (!token) {
     return res.status(401).json({
       success: false,
       message: "Akses admin ditolak. Login terlebih dahulu."

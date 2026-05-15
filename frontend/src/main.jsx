@@ -11,6 +11,9 @@ import {
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import "./index.css";
 
+const GOOGLE_CLIENT_ID =
+  String(import.meta.env.VITE_GOOGLE_CLIENT_ID || "").trim() ||
+  "586257156096-mivvbjjkp7hnmdf5lb9vr62f9npm1ekp.apps.googleusercontent.com";
 const APP_VIEW = String(import.meta.env.VITE_APP_VIEW || "").trim().toLowerCase();
 const IS_ADMIN_ONLY = APP_VIEW === "admin";
 const PUBLIC_APP_URL =
@@ -219,7 +222,7 @@ function RootRouter() {
 }
 
 ReactDOM.createRoot(document.getElementById("root")).render(
-  <GoogleOAuthProvider clientId="586257156096-mivvbjjkp7hnmdf5lb9vr62f9npm1ekp.apps.googleusercontent.com">
+  <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
     <AppErrorBoundary>
       <RootRouter />
     </AppErrorBoundary>

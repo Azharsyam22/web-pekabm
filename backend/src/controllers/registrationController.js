@@ -89,10 +89,16 @@ function queueSpreadsheetSnapshotSync(trigger) {
     .then(async () => {
       const result = await syncSpreadsheetSnapshotSafe(trigger);
       if (result.enabled && result.attempted && !result.success) {
-        console.warn(
-          `[Spreadsheet Sync] gagal (${trigger}):`,
-          result.error || "unknown error"
-        );
+        const errorMessage = result.error || "unknown error";
+        if (String(errorMessage).toLowerCase().includes("timeout")) {
+          console.info(
+            `[Spreadsheet Sync] tertunda (${trigger}):`,
+            errorMessage
+          );
+          return;
+        }
+
+        console.warn(`[Spreadsheet Sync] gagal (${trigger}):`, errorMessage);
       }
     })
     .catch((error) => {
@@ -109,6 +115,21 @@ function normalizeStatus(status) {
     return "approved";
   }
   return normalized;
+}
+
+function isValidIsoDate(value) {
+  const raw = String(value || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    return false;
+  }
+
+  const [year, month, day] = raw.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
 }
 
 export async function createRegistration(req, res) {
@@ -149,7 +170,9 @@ export async function createRegistration(req, res) {
       });
     }
 
-    if (!allowedPackages.has(program)) {
+    const sanitizedProgram = String(program || "").trim().toUpperCase();
+
+    if (!allowedPackages.has(sanitizedProgram)) {
       return res.status(400).json({
         success: false,
         message: "Pilihan paket hanya boleh A, B, atau C."
@@ -168,7 +191,6 @@ export async function createRegistration(req, res) {
       .toLowerCase();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const phoneRegex = /^[0-9+\-\s()]{8,20}$/;
-    const birthDateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
     if (sanitizedName.length < 3) {
       return res.status(400).json({
@@ -205,14 +227,7 @@ export async function createRegistration(req, res) {
       });
     }
 
-    if (!birthDateRegex.test(sanitizedBirthDate)) {
-      return res.status(400).json({
-        success: false,
-        message: "Format tanggal lahir tidak valid."
-      });
-    }
-
-    if (Number.isNaN(new Date(sanitizedBirthDate).getTime())) {
+    if (!isValidIsoDate(sanitizedBirthDate)) {
       return res.status(400).json({
         success: false,
         message: "Tanggal lahir tidak valid."
@@ -248,7 +263,7 @@ export async function createRegistration(req, res) {
       fullName: sanitizedName,
       email: sanitizedEmail,
       phone: sanitizedPhone,
-      program,
+      program: sanitizedProgram,
       lastEducation: sanitizedLastEducation,
       birthDate: sanitizedBirthDate,
       address: sanitizedAddress,
@@ -279,7 +294,7 @@ export async function createRegistration(req, res) {
         sanitizedName,
         sanitizedEmail,
         sanitizedPhone,
-        program,
+        sanitizedProgram,
         sanitizedLastEducation,
         sanitizedBirthDate,
         sanitizedAddress,
@@ -300,7 +315,7 @@ export async function createRegistration(req, res) {
         fullName: sanitizedName,
         email: sanitizedEmail,
         phone: sanitizedPhone,
-        program,
+        program: sanitizedProgram,
         lastEducation: sanitizedLastEducation,
         birthDate: sanitizedBirthDate,
         address: sanitizedAddress,
@@ -367,30 +382,30 @@ export async function listRegistrations(_req, res) {
   }
 }
 
-  export async function updateRegistrationStatus(req, res) {
-    try {
-      const id = Number(req.params.id);
-      const status = normalizeStatus(req.body?.status);
-      const notes = req.body?.notes ? String(req.body.notes).trim() : null;
+export async function updateRegistrationStatus(req, res) {
+  try {
+    const id = Number(req.params.id);
+    const status = normalizeStatus(req.body?.status);
+    const notes = req.body?.notes ? String(req.body.notes).trim() : null;
 
-      if (!Number.isInteger(id) || id <= 0) {
-        return res.status(400).json({
-          success: false,
-          message: "ID pendaftaran tidak valid."
-        });
-      }
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "ID pendaftaran tidak valid."
+      });
+    }
 
-      if (!allowedStatuses.has(status)) {
-        return res.status(400).json({
-          success: false,
-          message: "Status hanya boleh pending atau approved."
-        });
-      }
+    if (!allowedStatuses.has(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Status hanya boleh pending atau approved."
+      });
+    }
 
-      const [result] = await pool.execute(
-        "UPDATE registrations SET status = ?, notes = ? WHERE id = ?",
-        [status, notes, id]
-      );
+    const [result] = await pool.execute(
+      "UPDATE registrations SET status = ?, notes = ? WHERE id = ?",
+      [status, notes, id]
+    );
 
     if (result.affectedRows === 0) {
       return res.status(404).json({
@@ -403,13 +418,13 @@ export async function listRegistrations(_req, res) {
 
     return res.json({
       success: true,
-        message: "Status pendaftaran berhasil diperbarui.",
-        data: {
-          id,
-          status,
-          notes,
-          ...buildQueuedGoogleSheetStatus()
-        }
+      message: "Status pendaftaran berhasil diperbarui.",
+      data: {
+        id,
+        status,
+        notes,
+        ...buildQueuedGoogleSheetStatus()
+      }
     });
   } catch (error) {
     return res.status(500).json({
