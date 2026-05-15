@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { loginUser, registerUser, loginWithGoogle } from "./authStorage";
-import authHeroPhoto from "./assets/images/paket-b12365c4.webp";
+import { loginUser, registerUser, loginWithGoogle } from "../utils/authStorage";
+import authHeroPhoto from "../assets/images/paket-b12365c4.webp";
 import { LogIn, UserPlus, Mail, Lock, User, Phone } from "lucide-react";
 import { useGoogleLogin } from '@react-oauth/google';
 

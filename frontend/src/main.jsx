@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import ReactDOM from "react-dom/client";
-import App from "./App";
-import AdminPanel from "./AdminPanel";
-import AuthPage from "./AuthPage";
+import App from "./pages/Home";
+import AdminPanel from "./pages/AdminPanel";
+import AuthPage from "./pages/AuthPage";
 import {
   clearUserSession,
   loadUserSession,
   verifyUserSession
-} from "./authStorage";
+} from "./utils/authStorage";
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import "./index.css";
 

@@ -1,13 +1,13 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import heroBackgroundImage from "./assets/images/paket-b12365c4.webp";
-import pkbmLogoImage from "./assets/images/logo-pekabm-removebg.png";
-import paketAImage from "./assets/images/ssbis.webp";
-import paketBImage from "./assets/images/sstampakdpan.webp";
-import paketCImage from "./assets/images/sstampakdalamkelas.webp";
-import registrationSideImage from "./assets/images/pendaftaran.webp";
-import accreditationProofImage from "./assets/images/sertifikat.webp";
-import { loadUserToken } from "./authStorage";
+import heroBackgroundImage from "../assets/images/paket-b12365c4.webp";
+import pkbmLogoImage from "../assets/images/logo-pekabm-removebg.png";
+import paketAImage from "../assets/images/ssbis.webp";
+import paketBImage from "../assets/images/sstampakdpan.webp";
+import paketCImage from "../assets/images/sstampakdalamkelas.webp";
+import registrationSideImage from "../assets/images/pendaftaran.webp";
+import accreditationProofImage from "../assets/images/sertifikat.webp";
+import { loadUserToken } from "../utils/authStorage";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
